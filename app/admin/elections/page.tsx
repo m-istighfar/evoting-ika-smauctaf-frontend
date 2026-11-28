@@ -1,5 +1,7 @@
 'use client'
 
+import { useConfigurationPolicy } from '@/hooks/use-configuration-policy'
+
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { toast } from 'sonner'
 import {
@@ -32,6 +34,8 @@ import { TablePagination } from '@/components/admin/table-pagination'
 import { QuestionDialog } from '@/components/admin/question-dialog'
 
 export default function AdminElectionsPage() {
+  const policy = useConfigurationPolicy()
+
   const [initialLoading, setInitialLoading] = useState(true)
   const [loadingElections, setLoadingElections] = useState(false)
   const [elections, setElections] = useState<any[]>([])
@@ -57,6 +61,7 @@ export default function AdminElectionsPage() {
 
   // Bulk Selection States
   const [selectedIds, setSelectedIds] = useState<string[]>([])
+  useEffect(() => { setSelectedIds((prev) => prev.filter((id) => policy.electionEditable(id))) }, [policy.data])
   const [showBulkDel, setShowBulkDel] = useState(false)
   const [bulkDeleting, setBulkDeleting] = useState(false)
 
@@ -124,6 +129,7 @@ export default function AdminElectionsPage() {
   }
 
   const openEdit = (row: any) => {
+    if (!policy.electionEditable(row.id)) return
     setModal({
       mode: 'edit',
       values: {
@@ -196,7 +202,7 @@ export default function AdminElectionsPage() {
         image_url: values.image_url || '',
         start_time: new Date(values.start_time).toISOString(),
         end_time: new Date(values.end_time).toISOString(),
-        status: values.status || 'inactive',
+        status: 'inactive',
         enable_feedback: !!values.enable_feedback,
         feedback_prompt: values.feedback_prompt || '',
       }
@@ -235,7 +241,7 @@ export default function AdminElectionsPage() {
 
   const toggleSelectAll = (checked: boolean) => {
     if (checked) {
-      setSelectedIds(elections.map((e) => String(e.id)))
+      setSelectedIds(elections.filter((e) => policy.electionEditable(e.id)).map((e) => String(e.id)))
     } else {
       setSelectedIds([])
     }
@@ -249,8 +255,9 @@ export default function AdminElectionsPage() {
     }
   }
 
-  const isAllSelected = elections.length > 0 && elections.every((e) => selectedIds.includes(String(e.id)))
-  const isSomeSelected = elections.some((e) => selectedIds.includes(String(e.id))) && !isAllSelected
+  const selectableRows = elections.filter((e) => policy.electionEditable(e.id))
+  const isAllSelected = selectableRows.length > 0 && selectableRows.every((e) => selectedIds.includes(String(e.id)))
+  const isSomeSelected = selectableRows.some((e) => selectedIds.includes(String(e.id))) && !isAllSelected
 
   const doBulkDelete = async () => {
     if (selectedIds.length === 0) return
@@ -330,7 +337,7 @@ export default function AdminElectionsPage() {
                   <SelectItem value="ALL">Semua Status</SelectItem>
                   <SelectItem value="active">Active (Berjalan)</SelectItem>
                   <SelectItem value="upcoming">Upcoming (Akan Datang)</SelectItem>
-                  <SelectItem value="complete">Complete (Selesai Final)</SelectItem>
+                  <SelectItem value="complete">Complete (Ditutup)</SelectItem>
                   <SelectItem value="inactive">Inactive (Draf)</SelectItem>
                   <SelectItem value="ended">Ended (Waktu Habis)</SelectItem>
                 </SelectContent>
@@ -358,6 +365,7 @@ export default function AdminElectionsPage() {
           />
 
           <div className="rounded-lg border border-border overflow-x-auto">
+            <p className="px-4 py-2 text-xs text-muted-foreground" role="status">{policy.notice}</p>
             <Table className={loadingElections ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
               <TableHeader>
                 <TableRow>
@@ -394,11 +402,11 @@ export default function AdminElectionsPage() {
                     return (
                       <TableRow key={e.id} data-state={isSelected ? 'selected' : undefined}>
                         <TableCell className="text-center">
-                          <Checkbox
+                          <fieldset disabled={!policy.electionEditable(e.id)}><Checkbox
                             checked={isSelected}
-                            onCheckedChange={(c) => toggleSelectRow(String(e.id), !!c)}
+                            onCheckedChange={(c) => policy.electionEditable(e.id) && toggleSelectRow(String(e.id), !!c)}
                             aria-label={`Pilih ${e.name}`}
-                          />
+                          /></fieldset>
                         </TableCell>
                         <TableCell>
                           <div className="flex items-start gap-3">
@@ -456,7 +464,12 @@ export default function AdminElectionsPage() {
                                 <CheckCircle2 className="h-3.5 w-3.5 mr-1 text-amber-600" /> Akhiri
                               </Button>
                             )}
-                            <RowActions onEdit={() => openEdit(e)} onDelete={() => setConfirmDel({ id: e.id, label: e.name })} />
+                            <RowActions onEdit={policy.electionEditable(e.id) ? () => openEdit(e) : undefined} onDelete={policy.electionEditable(e.id) ? () => setConfirmDel({ id: e.id, label: e.name }) : undefined} />
+                            {policy.electionEditable(e.id) && <button type="button" className="text-xs text-navy underline" onClick={async () => {
+                              if (!window.confirm('Aktifkan pemilihan? Pertanyaan, opsi, jadwal dan daftar pemilih akan dikunci meskipun waktu mulai belum tiba.')) return
+                              try { await apiFetch(`/admin/elections/${e.id}`, { method: 'PUT', body: { status: 'active' } }); await loadData() } catch (err: any) { toast.error(err.message || 'Gagal mengaktifkan'); await loadData() }
+                            }}>Aktifkan dan kunci</button>}
+                            {!policy.electionEditable(e.id) && <span className="text-xs text-muted-foreground">Konfigurasi terkunci</span>}
                           </div>
                         </TableCell>
                       </TableRow>
@@ -555,33 +568,7 @@ export default function AdminElectionsPage() {
                   </Field>
                 </div>
 
-                <Field label="Status Pemilihan">
-                  <Select
-                    value={modal.values.status || 'inactive'}
-                    onValueChange={(v) => {
-                      if (modal.values.status === 'inactive' && v === 'complete') {
-                        toast.error('Pemilihan berstatus inactive tidak dapat langsung diselesaikan. Aktifkan (active) terlebih dahulu.')
-                        return
-                      }
-                      setVal('status', v)
-                    }}
-                    disabled={modal.values.status === 'complete' && modal.mode === 'edit'}
-                  >
-                    <SelectTrigger><SelectValue placeholder="Pilih status" /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="inactive">Inactive (Draf / Belum Publik)</SelectItem>
-                      <SelectItem value="active">Active (Publik / Berjalan)</SelectItem>
-                      <SelectItem value="complete" disabled={modal.values.status === 'inactive'}>
-                        Complete (Selesai & Final)
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {modal.values.status === 'inactive' && 'Draf pemilihan, belum ditampilkan ke pemilih.'}
-                    {modal.values.status === 'active' && 'Ditampilkan ke pemilih. Voting aktif sesuai rentang waktu mulai & selesai.'}
-                    {modal.values.status === 'complete' && 'Pemilihan resmi ditutup dan hasil suara final dihitung.'}
-                  </p>
-                </Field>
+                <p className="text-xs text-muted-foreground">Disimpan sebagai draft. Lengkapi pertanyaan dan opsi, lalu gunakan “Aktifkan dan kunci” pada daftar pemilihan.</p>
 
                 {/* TOGGLE KRITIK & SARAN (ANONIM) */}
                 <div className="pt-3 border-t border-border space-y-3">
@@ -616,7 +603,7 @@ export default function AdminElectionsPage() {
 
               <DialogFooter className="gap-2 sm:gap-0">
                 <Button variant="outline" type="button" onClick={() => setModal(null)} disabled={saving}>Batal</Button>
-                <Button className="bg-navy hover:bg-navy-light text-white" type="submit" disabled={saving}>
+                <Button className="bg-navy hover:bg-navy-light text-white" type="submit" disabled={saving || !policy.ready}>
                   {saving ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Menyimpan...</> : 'Simpan Pemilihan'}
                 </Button>
               </DialogFooter>
@@ -659,7 +646,7 @@ export default function AdminElectionsPage() {
             <DialogDescription>
               Apakah Anda yakin ingin mengakhiri pemilihan <span className="font-semibold text-navy">"{confirmComplete?.name}"</span>?
               <br /><br />
-              Status pemilihan akan diubah menjadi <span className="font-semibold text-blue-700">Complete</span>, penerimaan suara akan ditutup permanen, dan hasil perhitungan suara akan difinalisasi.
+              Status pemilihan akan diubah menjadi <span className="font-semibold text-blue-700">Complete</span>, penerimaan suara akan ditutup permanen, pekerjaan suara yang sudah diterima tetap diproses. Status complete belum merupakan verifikasi hasil final.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 sm:gap-0">

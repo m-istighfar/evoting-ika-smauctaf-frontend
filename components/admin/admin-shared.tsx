@@ -78,9 +78,18 @@ export function TableToolbar({
   )
 }
 
-export function RowActions({ onEdit, onDelete }: { onEdit?: () => void; onDelete?: () => void }) {
+export function RowActions({
+  onEdit,
+  onDelete,
+  extra,
+}: {
+  onEdit?: () => void
+  onDelete?: () => void
+  extra?: React.ReactNode
+}) {
   return (
     <div className="flex justify-end gap-1">
+      {extra}
       {onEdit && (
         <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-navy" onClick={onEdit}>
           <Pencil className="h-4 w-4" />
@@ -141,16 +150,18 @@ export function BulkActionToolbar({
   onClear,
   onDelete,
   entityLabel = 'data',
+  extraActions,
 }: {
   selectedCount: number
   onClear: () => void
   onDelete: () => void
   entityLabel?: string
+  extraActions?: React.ReactNode
 }) {
   if (selectedCount === 0) return null
 
   return (
-    <div className="flex items-center justify-between gap-3 p-3 my-3 bg-navy/5 border border-navy/20 rounded-lg animate-in fade-in duration-200">
+    <div className="flex flex-wrap items-center justify-between gap-3 p-3 my-3 bg-navy/5 border border-navy/20 rounded-lg animate-in fade-in duration-200">
       <div className="flex items-center gap-2">
         <span className="inline-flex items-center justify-center h-6 px-2.5 rounded-full bg-navy text-white text-xs font-semibold">
           {selectedCount}
@@ -159,7 +170,7 @@ export function BulkActionToolbar({
           {entityLabel} terpilih
         </span>
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Button
           variant="ghost"
           size="sm"
@@ -168,6 +179,7 @@ export function BulkActionToolbar({
         >
           Batal Pilih
         </Button>
+        {extraActions}
         <Button
           variant="destructive"
           size="sm"
@@ -256,15 +268,15 @@ export const IMPORT_CONFIG: Record<string, any> = {
   user: {
     title: 'Impor Pengguna (CSV)',
     cols: ['name', 'email', 'password', 'name_batch', 'number'],
-    template: 'name,email,password,name_batch,number\nBudi Santoso,budi@email.com,password123,Angsa,081200000010\nSiti Aminah,siti@email.com,password123,Angkasa,\nAgus Pratama,,password123,Gentacakra,081200000012',
+    template: 'name,email,password,name_batch,number\nBudi Santoso,budi@email.com,,Angsa,081200000010\nSiti Aminah,siti@email.com,,Angkasa,081200000011\nAgus Pratama,,,Gentacakra,081200000012',
     map: (r: any) => ({
       name: (r.name || '').trim(),
       email: (r.email || '').trim(),
-      password: r.password,
+      password: (r.password || '').trim(),
       name_batch: (r.name_batch || '').trim() || null,
       number: String(r.number || '').trim(),
     }),
-    valid: (o: any) => o.name && (o.email || o.number) && o.password && o.name_batch,
+    valid: (o: any) => o.name && (o.email || o.number) && o.name_batch,
   },
   batch: {
     title: 'Impor Angkatan (CSV)',

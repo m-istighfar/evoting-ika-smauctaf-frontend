@@ -1,5 +1,7 @@
 'use client'
 
+import { useConfigurationPolicy } from '@/hooks/use-configuration-policy'
+
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { toast } from 'sonner'
 import { apiFetch } from '@/lib/api'
@@ -26,6 +28,8 @@ import {
 import { TablePagination } from '@/components/admin/table-pagination'
 
 export default function AdminBatchesPage() {
+  const policy = useConfigurationPolicy()
+
   const [initialLoading, setInitialLoading] = useState(true)
   const [loadingBatches, setLoadingBatches] = useState(false)
   const [batches, setBatches] = useState<any[]>([])
@@ -48,6 +52,7 @@ export default function AdminBatchesPage() {
 
   // Bulk Selection States
   const [selectedIds, setSelectedIds] = useState<string[]>([])
+  useEffect(() => { setSelectedIds((prev) => prev.filter((id) => policy.batchDeletable(id))) }, [policy.data])
   const [showBulkDel, setShowBulkDel] = useState(false)
   const [bulkDeleting, setBulkDeleting] = useState(false)
 
@@ -121,6 +126,7 @@ export default function AdminBatchesPage() {
   }
 
   const openEdit = (row: any) => {
+    if (!policy.batchEditable(row.id)) return
     setModal({
       mode: 'edit',
       values: {
@@ -182,7 +188,7 @@ export default function AdminBatchesPage() {
 
   const toggleSelectAll = (checked: boolean) => {
     if (checked) {
-      setSelectedIds(batches.map((b) => String(b.id)))
+      setSelectedIds(batches.filter((b) => policy.batchDeletable(b.id)).map((b) => String(b.id)))
     } else {
       setSelectedIds([])
     }
@@ -196,8 +202,9 @@ export default function AdminBatchesPage() {
     }
   }
 
-  const isAllSelected = batches.length > 0 && batches.every((b) => selectedIds.includes(String(b.id)))
-  const isSomeSelected = batches.some((b) => selectedIds.includes(String(b.id))) && !isAllSelected
+  const selectableRows = batches.filter((b) => policy.batchDeletable(b.id))
+  const isAllSelected = selectableRows.length > 0 && selectableRows.every((b) => selectedIds.includes(String(b.id)))
+  const isSomeSelected = selectableRows.some((b) => selectedIds.includes(String(b.id))) && !isAllSelected
 
   const doBulkDelete = async () => {
     if (selectedIds.length === 0) return
@@ -240,9 +247,9 @@ export default function AdminBatchesPage() {
             title="Daftar Angkatan"
             desc="Kelola data nomor dan nama angkatan alumni SMA Unggulan CT Foundation."
             count={meta.total}
-            onCreate={openCreate}
+            onCreate={policy.rosterOpen ? openCreate : undefined}
             createLabel="Tambah Angkatan"
-            onImport={() => setShowImport(true)}
+            onImport={policy.rosterOpen ? () => setShowImport(true) : undefined}
             importLabel="Impor CSV"
           />
 
@@ -298,6 +305,7 @@ export default function AdminBatchesPage() {
           />
 
           <div className="rounded-lg border border-border overflow-x-auto">
+            <p className="px-4 py-2 text-xs text-muted-foreground" role="status">{policy.notice}</p>
             <Table className={loadingBatches ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
               <TableHeader>
                 <TableRow>
@@ -330,18 +338,18 @@ export default function AdminBatchesPage() {
                     return (
                       <TableRow key={b.id} data-state={isSelected ? 'selected' : undefined}>
                         <TableCell className="text-center">
-                          <Checkbox
+                          <fieldset disabled={!policy.batchDeletable(b.id)}><Checkbox
                             checked={isSelected}
-                            onCheckedChange={(c) => toggleSelectRow(String(b.id), !!c)}
+                            onCheckedChange={(c) => policy.batchDeletable(b.id) && toggleSelectRow(String(b.id), !!c)}
                             aria-label={`Pilih ${b.name}`}
-                          />
+                          /></fieldset>
                         </TableCell>
                         <TableCell className="font-medium text-navy">{b.number}</TableCell>
                         <TableCell>{b.name}</TableCell>
                         <TableCell className="text-sm text-muted-foreground">{b.branch}</TableCell>
                         <TableCell>
                           <RowActions
-                            onEdit={() => openEdit(b)}
+                            onEdit={policy.batchEditable(b.id) ? () => openEdit(b) : undefined}
                             onDelete={() => setConfirmDel({ id: b.id, label: `${b.name} (No. ${b.number})` })}
                           />
                         </TableCell>
@@ -407,7 +415,7 @@ export default function AdminBatchesPage() {
 
               <DialogFooter className="gap-2 sm:gap-0">
                 <Button variant="outline" type="button" onClick={() => setModal(null)} disabled={saving}>Batal</Button>
-                <Button className="bg-navy hover:bg-navy-light text-white" type="submit" disabled={saving}>
+                <Button className="bg-navy hover:bg-navy-light text-white" type="submit" disabled={saving || !policy.ready}>
                   {saving ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Menyimpan...</> : 'Simpan Angkatan'}
                 </Button>
               </DialogFooter>

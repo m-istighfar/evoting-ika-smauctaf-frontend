@@ -1,5 +1,6 @@
 'use client'
 
+import { useConfigurationPolicy } from '@/hooks/use-configuration-policy'
 import { useState, useEffect } from 'react'
 import { toast } from 'sonner'
 import { apiFetch } from '@/lib/api'
@@ -27,6 +28,8 @@ export function QuestionDialog({
   onClose,
   onChanged,
 }: QuestionDialogProps) {
+  const policy = useConfigurationPolicy()
+  const editable = !!election?.id && policy.electionEditable(election.id)
   const [loading, setLoading] = useState(false)
   const [questions, setQuestions] = useState<any[]>([])
   const [editingQ, setEditingQ] = useState<any | null>(null)
@@ -45,7 +48,7 @@ export function QuestionDialog({
     if (!election?.id) return
     setLoading(true)
     try {
-      const res = await apiFetch(`/elections/${election.id}/questions`)
+      const res = await apiFetch(`/admin/questions/${election.id}`)
       setQuestions(Array.isArray(res?.data) ? res.data : [])
     } catch (err: any) {
       toast.error(err.message || 'Gagal memuat pertanyaan')
@@ -76,6 +79,7 @@ export function QuestionDialog({
 
   const submitForm = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (!editable) return
     if (!form.title.trim()) {
       toast.error('Judul pertanyaan wajib diisi')
       return
@@ -119,6 +123,7 @@ export function QuestionDialog({
   }
 
   const deleteQuestion = async (id: string) => {
+    if (!editable) return
     if (!confirm('Apakah Anda yakin ingin menghapus pertanyaan ini beserta seluruh opsi di dalamnya?')) {
       return
     }
@@ -150,8 +155,9 @@ export function QuestionDialog({
         </DialogHeader>
 
         <div className="space-y-6 py-2">
+          <p className="text-xs text-muted-foreground" role="status">{policy.notice}</p>
           {/* FORM TAMBAH / EDIT PERTANYAAN */}
-          <form onSubmit={submitForm} className="border border-border rounded-lg p-4 bg-secondary/20 space-y-3">
+          <fieldset disabled={!editable}><form onSubmit={submitForm} className="border border-border rounded-lg p-4 bg-secondary/20 space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-sm font-semibold text-navy">
                 {editingQ ? 'Edit Pertanyaan' : 'Tambah Pertanyaan Baru'}
@@ -218,7 +224,7 @@ export function QuestionDialog({
                 )}
               </Button>
             </div>
-          </form>
+          </form></fieldset>
 
           {/* DAFTAR PERTANYAAN */}
           <div className="space-y-2">
@@ -274,6 +280,7 @@ export function QuestionDialog({
                         size="icon"
                         variant="ghost"
                         className="h-7 w-7 text-muted-foreground hover:text-navy"
+                        disabled={!editable}
                         onClick={() => startEdit(q)}
                       >
                         <Pencil className="h-3.5 w-3.5" />
@@ -282,7 +289,7 @@ export function QuestionDialog({
                         size="icon"
                         variant="ghost"
                         className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                        disabled={deletingId === q.id}
+                        disabled={!editable || deletingId === q.id}
                         onClick={() => deleteQuestion(q.id)}
                       >
                         {deletingId === q.id ? (

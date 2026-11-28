@@ -109,8 +109,10 @@ export async function apiFetch<T = any>(
     const err: any = new Error(msg)
     err.status = res.status
     err.payload = data
+    if (res.status === 409 && typeof window !== 'undefined') window.dispatchEvent(new Event('evoting-policy-changed'))
     throw err
   }
+  if (method !== 'GET' && typeof window !== 'undefined') window.dispatchEvent(new Event('evoting-policy-changed'))
   return data as T
 }
 

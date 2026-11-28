@@ -1,5 +1,7 @@
 'use client'
 
+import { useConfigurationPolicy } from '@/hooks/use-configuration-policy'
+
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { toast } from 'sonner'
 import { apiFetch } from '@/lib/api'
@@ -28,6 +30,8 @@ import {
 import { TablePagination } from '@/components/admin/table-pagination'
 
 export default function AdminCandidatesPage() {
+  const policy = useConfigurationPolicy()
+
   const [initialLoading, setInitialLoading] = useState(true)
   const [loadingCandidates, setLoadingCandidates] = useState(false)
   const [candidates, setCandidates] = useState<any[]>([])
@@ -53,6 +57,7 @@ export default function AdminCandidatesPage() {
 
   // Bulk Selection States
   const [selectedIds, setSelectedIds] = useState<string[]>([])
+  useEffect(() => { setSelectedIds((prev) => prev.filter((id) => candidates.some((c) => String(c.id) === id && policy.electionEditable(c.id_election)))) }, [policy.data])
   const [showBulkDel, setShowBulkDel] = useState(false)
   const [bulkDeleting, setBulkDeleting] = useState(false)
 
@@ -146,7 +151,8 @@ export default function AdminCandidatesPage() {
   }, [elections, modal?.values.id_election])
 
   const openCreate = () => {
-    const defaultElectionId = electionFilter !== 'ALL' ? electionFilter : (elections[0]?.id ? String(elections[0].id) : '')
+    if (!elections.some((e) => policy.electionEditable(e.id))) { toast.error("Siapkan draft yang dapat diubah terlebih dahulu"); return }
+    const defaultElectionId = electionFilter !== 'ALL' && policy.electionEditable(electionFilter) ? electionFilter : String(elections.find((e) => policy.electionEditable(e.id))?.id || '')
     const selectedEl = elections.find((e) => String(e.id) === defaultElectionId)
     const defaultQuestionId = questionFilter !== 'ALL' ? questionFilter : (selectedEl?.questions?.[0]?.id ? String(selectedEl.questions[0].id) : '')
 
@@ -165,6 +171,7 @@ export default function AdminCandidatesPage() {
   }
 
   const openEdit = (row: any) => {
+    if (!policy.electionEditable(row.id_election)) return
     setModal({
       mode: 'edit',
       values: {
@@ -196,6 +203,7 @@ export default function AdminCandidatesPage() {
   const submitModal = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!modal) return
+    if (!policy.electionEditable(modal.values.id_election)) { toast.error("Pemilihan tujuan terkunci"); return }
     const { mode, values } = modal
 
     if (!values.id_election) {
@@ -257,7 +265,7 @@ export default function AdminCandidatesPage() {
 
   const toggleSelectAll = (checked: boolean) => {
     if (checked) {
-      setSelectedIds(candidates.map((c) => String(c.id)))
+      setSelectedIds(candidates.filter((c) => policy.electionEditable(c.id_election)).map((c) => String(c.id)))
     } else {
       setSelectedIds([])
     }
@@ -271,8 +279,9 @@ export default function AdminCandidatesPage() {
     }
   }
 
-  const isAllSelected = candidates.length > 0 && candidates.every((c) => selectedIds.includes(String(c.id)))
-  const isSomeSelected = candidates.some((c) => selectedIds.includes(String(c.id))) && !isAllSelected
+  const selectableRows = candidates.filter((c) => policy.electionEditable(c.id_election))
+  const isAllSelected = selectableRows.length > 0 && selectableRows.every((c) => selectedIds.includes(String(c.id)))
+  const isSomeSelected = selectableRows.some((c) => selectedIds.includes(String(c.id))) && !isAllSelected
 
   const doBulkDelete = async () => {
     if (selectedIds.length === 0) return
@@ -371,7 +380,7 @@ export default function AdminCandidatesPage() {
                 variant="outline"
                 size="sm"
                 onClick={applyReferendumPreset}
-                disabled={presetLoading || elections.length === 0}
+                disabled={presetLoading || !policy.electionEditable(electionFilter)}
                 className="border-gold text-gold-dark hover:bg-gold/10"
               >
                 {presetLoading ? (
@@ -462,6 +471,7 @@ export default function AdminCandidatesPage() {
               </div>
             )}
 
+            <p className="px-4 py-2 text-xs text-muted-foreground" role="status">{policy.notice}</p>
             <Table>
               <TableHeader>
                 <TableRow>
@@ -496,11 +506,11 @@ export default function AdminCandidatesPage() {
                     return (
                       <TableRow key={c.id} data-state={isSelected ? 'selected' : undefined}>
                         <TableCell className="text-center">
-                          <Checkbox
+                          <fieldset disabled={!policy.electionEditable(c.id_election)}><Checkbox
                             checked={isSelected}
-                            onCheckedChange={(c) => toggleSelectRow(String(c.id), !!c)}
+                            onCheckedChange={(checked) => policy.electionEditable(c.id_election) && toggleSelectRow(String(c.id), !!checked)}
                             aria-label={`Pilih ${c.label || c.name}`}
-                          />
+                          /></fieldset>
                         </TableCell>
                         <TableCell className="text-center font-bold text-navy">
                           {c.order_number || idx + 1}
@@ -542,8 +552,8 @@ export default function AdminCandidatesPage() {
                         </TableCell>
                         <TableCell>
                           <RowActions
-                            onEdit={() => openEdit(c)}
-                            onDelete={() => setConfirmDel({ id: c.id, label: c.label || c.name || 'Pilihan ini' })}
+                            onEdit={policy.electionEditable(c.id_election) ? () => openEdit(c) : undefined}
+                            onDelete={policy.electionEditable(c.id_election) ? () => setConfirmDel({ id: c.id, label: c.label || c.name || 'Pilihan ini' }) : undefined}
                           />
                         </TableCell>
                       </TableRow>
@@ -585,7 +595,7 @@ export default function AdminCandidatesPage() {
                   <Select value={String(modal.values.id_election)} onValueChange={(v) => setVal('id_election', v)}>
                     <SelectTrigger><SelectValue placeholder="Pilih sesi pemilihan" /></SelectTrigger>
                     <SelectContent>
-                      {elections.map((el) => (
+                      {elections.filter((el) => policy.electionEditable(el.id)).map((el) => (
                         <SelectItem key={el.id} value={String(el.id)}>
                           {el.name}
                         </SelectItem>
@@ -694,7 +704,7 @@ export default function AdminCandidatesPage() {
 
               <DialogFooter className="gap-2 sm:gap-0">
                 <Button variant="outline" type="button" onClick={() => setModal(null)} disabled={saving}>Batal</Button>
-                <Button className="bg-navy hover:bg-navy-light text-white" type="submit" disabled={saving}>
+                <Button className="bg-navy hover:bg-navy-light text-white" type="submit" disabled={saving || !policy.ready}>
                   {saving ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Menyimpan...</> : 'Simpan Pilihan'}
                 </Button>
               </DialogFooter>
