@@ -44,7 +44,21 @@ export function setToken(t: string): void {
 }
 
 export function clearToken(): void {
-  if (typeof window !== 'undefined') localStorage.removeItem(TOKEN_KEY)
+  if (typeof window !== 'undefined') {
+    localStorage.removeItem(TOKEN_KEY)
+    // Bersihkan seluruh cache receipt (baik legacy maupun per-user) agar aman di browser bersama
+    localStorage.removeItem(RECEIPT_KEY)
+    const keysToRemove: string[] = []
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i)
+      if (k && k.startsWith(`${RECEIPT_KEY}_`)) {
+        keysToRemove.push(k)
+      }
+    }
+    for (const k of keysToRemove) {
+      localStorage.removeItem(k)
+    }
+  }
 }
 
 export function decodeToken(token: string): DecodedToken | null {
@@ -137,17 +151,39 @@ export async function ballotFetch<T = any>(path: string, body: any): Promise<T> 
   return data as T
 }
 
-// Receipt local storage (per election) so voter can see their receipt again
+function getScopedReceiptKey(): string | null {
+  const session = getSession()
+  if (!session || session.userId === undefined || session.userId === null || String(session.userId).trim() === '') {
+    return null
+  }
+  return `${RECEIPT_KEY}_${String(session.userId)}`
+}
+
+// Receipt local storage (di-scope per userId & electionId) agar aman di browser bersama
 export function saveReceipt(electionId: string | number, receipt: any): void {
   if (typeof window === 'undefined') return
-  const all = JSON.parse(localStorage.getItem(RECEIPT_KEY) || '{}')
-  all[electionId] = receipt
-  localStorage.setItem(RECEIPT_KEY, JSON.stringify(all))
+  const key = getScopedReceiptKey()
+  if (!key) return
+  try {
+    const all = JSON.parse(localStorage.getItem(key) || '{}')
+    all[electionId] = receipt
+    localStorage.setItem(key, JSON.stringify(all))
+  } catch {
+    localStorage.setItem(key, JSON.stringify({ [electionId]: receipt }))
+  }
 }
 
 export function getReceipts(): Record<string, any> {
   if (typeof window === 'undefined') return {}
-  return JSON.parse(localStorage.getItem(RECEIPT_KEY) || '{}')
+  // Hapus key unscoped legacy agar tidak membocorkan receipt akun sebelumnya
+  localStorage.removeItem(RECEIPT_KEY)
+  const key = getScopedReceiptKey()
+  if (!key) return {}
+  try {
+    return JSON.parse(localStorage.getItem(key) || '{}')
+  } catch {
+    return {}
+  }
 }
 
 export function fmtDate(s?: string | null | Date): string {
