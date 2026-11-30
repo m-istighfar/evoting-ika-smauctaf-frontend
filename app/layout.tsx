@@ -11,7 +11,12 @@ export const metadata = {
   description:
     'Sistem Pemungutan Suara Elektronik Pemilihan Ketua Ikatan Alumni SMA Unggulan CT ARSA Foundation',
   icons: {
-    icon: '/logo.png',
+    icon: [
+      { url: '/favicon.ico', sizes: 'any' },
+      { url: '/favicon.png', type: 'image/png' },
+    ],
+    shortcut: '/favicon.ico',
+    apple: '/apple-touch-icon.png',
   },
 }
 
