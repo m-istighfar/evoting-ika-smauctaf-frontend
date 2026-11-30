@@ -104,6 +104,18 @@ async function proxyRequest(request, baseUrlStr, segments, allowedPrefixes, miss
   if (forwardAuth) {
     const auth = request.headers.get('authorization')
     if (auth) headers['Authorization'] = auth
+
+    const clientIp =
+      request.headers.get('x-vercel-forwarded-for')?.split(',')[0]?.trim() ||
+      request.headers.get('x-real-ip')?.trim() ||
+      request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
+    if (clientIp) {
+      headers['X-Forwarded-For'] = clientIp
+      headers['X-Real-IP'] = clientIp
+    }
+
+    const ua = request.headers.get('user-agent')
+    if (ua) headers['User-Agent'] = ua
   }
 
   let body
