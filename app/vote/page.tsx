@@ -382,9 +382,9 @@ export default function VotePage() {
     <div className="min-h-screen bg-background">
       {/* HEADER */}
       <header className="sticky top-0 z-40 bg-navy text-white border-b border-white/10 shadow-sm">
-        <div className="container flex h-16 items-center justify-between">
-          <Link href="/" className="flex items-center gap-3">
-            <img src="/logo.png" alt="CT ARSA Foundation & IKA" className="h-8 md:h-9 w-auto object-contain" />
+        <div className="container px-4 sm:px-6 flex h-14 sm:h-16 items-center justify-between gap-2">
+          <Link href="/" className="flex items-center gap-3 min-w-0">
+            <img src="/logo.png" alt="CT ARSA Foundation & IKA" className="h-7 sm:h-9 w-auto object-contain" />
             <span className="hidden sm:inline-block h-5 w-px bg-white/20" />
             <span className="hidden sm:inline-block text-xs uppercase tracking-wider text-gold/90 font-medium">Bilik Suara</span>
           </Link>
@@ -401,14 +401,14 @@ export default function VotePage() {
         </div>
       </header>
 
-      <main className="container py-8 max-w-4xl">
+      <main className="container px-4 sm:px-6 py-5 sm:py-8 max-w-4xl">
         {!selectedElection ? (
           <>
-            <div className="mb-8">
-              <h1 className="font-serif text-3xl text-navy mb-2">
+            <div className="mb-6 sm:mb-8">
+              <h1 className="font-serif text-2xl sm:text-3xl text-navy mb-2">
                 Selamat Datang, {session.name || 'Pemilih'}.
               </h1>
-              <p className="text-muted-foreground">
+              <p className="text-sm sm:text-base text-muted-foreground">
                 {session.batchName ? (
                   <span>
                     Anda terdaftar sebagai alumni <strong className="text-navy">Angkatan {session.batchNumber ? `${session.batchNumber} - ` : ''}{session.batchName}{session.batchBranch ? ` (${session.batchBranch})` : ''}</strong>. Silakan pilih sesi voting di bawah ini untuk berpartisipasi.
@@ -423,7 +423,7 @@ export default function VotePage() {
             ) : elections.length === 0 ? (
               <EmptyBox text="Belum ada sesi voting atau pemilihan yang aktif saat ini." />
             ) : (
-              <div className="grid md:grid-cols-2 gap-6">
+              <div className="grid md:grid-cols-2 gap-4 sm:gap-6">
                 {elections.map((e) => {
                   const st = electionStatus(e)
                   const voted = receipts[e.id]
@@ -434,32 +434,24 @@ export default function VotePage() {
                     <Card key={e.id} className="overflow-hidden border-border/70 flex flex-col justify-between hover:border-gold/50 transition">
                       <div>
                         <div className="h-1.5 bg-gradient-to-r from-gold to-gold-dark" />
-                        <CardContent className="p-6">
-                          <div className="flex items-start justify-between gap-3 mb-2">
-                            <h3 className="font-serif text-xl text-navy">{e.name}</h3>
-                            <Badge variant="outline" className={statusStyle[st]}>{STATUS_LABEL[st]}</Badge>
+                        <CardContent className="p-4 sm:p-6">
+                          <div className="flex flex-col-reverse sm:flex-row sm:items-start sm:justify-between gap-2 sm:gap-3 mb-2">
+                            <h3 className="font-serif text-lg sm:text-xl text-navy leading-snug">{e.name}</h3>
+                            <Badge variant="outline" className={`${statusStyle[st]} w-fit shrink-0 whitespace-nowrap`}>{STATUS_LABEL[st]}</Badge>
                           </div>
 
                           {e.description && (
                             <p className="text-xs text-muted-foreground mb-4 line-clamp-2">{e.description}</p>
                           )}
 
-                          <div className="flex items-center gap-3 text-xs text-muted-foreground mb-4 flex-wrap">
-                            <span className="inline-flex items-center gap-1"><CalendarClock className="h-3.5 w-3.5" /> Berakhir {fmtDate(e.end_time)}</span>
+                          <div className="flex items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground mb-4 flex-wrap">
+                            <span className="inline-flex items-center gap-1"><CalendarClock className="h-3.5 w-3.5 shrink-0" /> Berakhir {fmtDate(e.end_time)}</span>
                             <span>•</span>
                             <span className="font-medium text-navy">{qCount} Pertanyaan</span>
-                            {e.enable_feedback && (
-                              <>
-                                <span>•</span>
-                                {/* <span className="inline-flex items-center gap-1 text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                                  <MessageSquare className="h-3 w-3" /> Ada Kotak Aspirasi
-                                </span> */}
-                              </>
-                            )}
                           </div>
 
                           {(st === 'active' || st === 'upcoming') && (
-                            <div className="mb-4 flex items-center gap-1.5 text-sm rounded-lg bg-secondary/70 border border-border px-3 py-2">
+                            <div className="mb-2 sm:mb-4 flex flex-wrap items-center gap-1.5 text-xs sm:text-sm rounded-lg bg-secondary/70 border border-border px-3 py-2">
                               <Timer className="h-4 w-4 text-gold-dark shrink-0" />
                               <span className="text-muted-foreground">{st === 'active' ? 'Berakhir dalam' : 'Dibuka dalam'}</span>
                               <Countdown target={st === 'active' ? e.end_time : e.start_time} className="font-semibold text-navy" endedText="Segera diperbarui" />
@@ -468,7 +460,7 @@ export default function VotePage() {
                         </CardContent>
                       </div>
 
-                      <div className="px-6 pb-6">
+                      <div className="px-4 pb-4 sm:px-6 sm:pb-6">
                         {hasVoted ? (
                           <div>
                             <Button disabled className="w-full bg-emerald-600 hover:bg-emerald-600 text-white opacity-90">
@@ -499,22 +491,25 @@ export default function VotePage() {
         ) : (
           <>
             {/* BOOTH NAVIGATION HEADER */}
-            <div className="flex items-center justify-between gap-4 mb-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4 sm:mb-6">
               <button
                 onClick={() => { setSelectedElection(null); setElectionQuestions([]) }}
-                className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-navy transition"
+                className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-navy transition whitespace-nowrap shrink-0"
               >
-                <ArrowLeft className="h-4 w-4" /> Keluar dari Bilik Suara
+                <ArrowLeft className="h-4 w-4 shrink-0" />
+                <span className="hidden sm:inline">Keluar dari Bilik Suara</span>
+                <span className="sm:hidden">Keluar Bilik</span>
               </button>
-              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <ShieldCheck className="h-4 w-4 text-emerald-600" />
-                <span>Enkripsi 100% Rahasia & Anonim</span>
+              <div className="flex items-center gap-1.5 text-xs text-muted-foreground whitespace-nowrap shrink-0">
+                <ShieldCheck className="h-4 w-4 text-emerald-600 shrink-0" />
+                <span className="hidden sm:inline">Enkripsi 100% Rahasia & Anonim</span>
+                <span className="sm:hidden">100% Rahasia & Anonim</span>
               </div>
             </div>
 
             {/* PROGRESS STEPPER BAR */}
-            <div className="mb-6 bg-card border border-border/70 rounded-xl p-3 shadow-sm">
-              <div className="flex items-center justify-between text-xs font-semibold text-muted-foreground mb-2 px-1">
+            <div className="mb-4 sm:mb-6 bg-card border border-border/70 rounded-xl p-3 shadow-sm">
+              <div className="flex items-center justify-between gap-2 text-xs font-semibold text-muted-foreground mb-2 px-1">
                 <span>
                   Langkah {activeStep + 1} dari {totalSteps}: {
                     activeStep < numQuestions
@@ -597,27 +592,27 @@ export default function VotePage() {
                 {activeStep < numQuestions && currentQuestion && (
                   <div>
                     {/* QUESTION HEADER CARD */}
-                    <Card className="border-border/80 shadow-sm overflow-hidden mb-6">
+                    <Card className="border-border/80 shadow-sm overflow-hidden mb-4 sm:mb-6">
                       <div className="h-1.5 bg-gradient-to-r from-navy via-gold to-gold-dark" />
-                      <CardContent className="p-6 sm:p-7">
+                      <CardContent className="p-4 sm:p-7">
                         <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                           <span className="text-xs uppercase font-bold tracking-wider text-gold-dark">
                             Pertanyaan #{activeStep + 1} dari {numQuestions}
                           </span>
                           <div className="flex items-center gap-2">
                             {currentQuestion.is_required ? (
-                              <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200 text-xs">
+                              <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200 text-xs whitespace-nowrap">
                                 Wajib Dijawab
                               </Badge>
                             ) : (
-                              <Badge variant="outline" className="bg-slate-100 text-slate-600 border-slate-200 text-xs">
+                              <Badge variant="outline" className="bg-slate-100 text-slate-600 border-slate-200 text-xs whitespace-nowrap">
                                 Opsional
                               </Badge>
                             )}
                           </div>
                         </div>
 
-                        <h2 className="font-serif text-2xl sm:text-3xl text-navy leading-snug mb-3">
+                        <h2 className="font-serif text-lg sm:text-2xl md:text-3xl text-navy leading-snug mb-2 sm:mb-3">
                           {currentQuestion.title}
                         </h2>
 
@@ -630,7 +625,7 @@ export default function VotePage() {
                     </Card>
 
                     {/* CANDIDATE OPTIONS */}
-                    <div className="space-y-3.5 mb-8">
+                    <div className="space-y-3 sm:space-y-3.5 mb-6 sm:mb-8">
                       {(() => {
                         const qCandidates = getCandidatesForQuestion(currentQuestion)
                         if (qCandidates.length === 0) {
@@ -649,17 +644,17 @@ export default function VotePage() {
                               onClick={() => {
                                 setAnswers((prev) => ({ ...prev, [currentQuestion.id]: String(c.id) }))
                               }}
-                              className={`cursor-pointer rounded-xl p-5 border-2 transition-all flex items-start gap-4 ${
+                              className={`cursor-pointer rounded-xl p-3.5 sm:p-5 border-2 transition-all flex items-start gap-3 sm:gap-4 ${
                                 isSelected
-                                  ? 'border-navy bg-navy/5 shadow-md scale-[1.01]'
+                                  ? 'border-navy bg-navy/5 shadow-md sm:scale-[1.01]'
                                   : 'border-border bg-card hover:border-navy/40 hover:bg-secondary/40'
                               }`}
                             >
                               {/* Selection Indicator */}
-                              <div className={`mt-0.5 h-6 w-6 rounded-full border-2 flex items-center justify-center shrink-0 transition ${
+                              <div className={`mt-0.5 h-5 w-5 sm:h-6 sm:w-6 rounded-full border-2 flex items-center justify-center shrink-0 transition ${
                                 isSelected ? 'border-navy bg-navy text-white' : 'border-muted-foreground/40'
                               }`}>
-                                {isSelected && <Check className="h-3.5 w-3.5 stroke-[3]" />}
+                                {isSelected && <Check className="h-3 w-3 sm:h-3.5 sm:w-3.5 stroke-[3]" />}
                               </div>
 
                               {/* Gambar Opsi jika ada */}
@@ -667,18 +662,18 @@ export default function VotePage() {
                                 <img
                                   src={c.image_url}
                                   alt={label}
-                                  className="h-16 w-16 sm:h-20 sm:w-20 object-cover rounded-lg border border-border shrink-0"
+                                  className="h-12 w-12 sm:h-20 sm:w-20 object-cover rounded-lg border border-border shrink-0"
                                   onError={(ev: any) => { ev.target.style.display = 'none' }}
                                 />
                               ) : (
-                                <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-lg bg-navy/10 text-navy font-serif font-bold text-lg flex items-center justify-center shrink-0">
+                                <div className="h-10 w-10 sm:h-14 sm:w-14 rounded-lg bg-navy/10 text-navy font-serif font-bold text-base sm:text-lg flex items-center justify-center shrink-0">
                                   {c.order_number || idx + 1}
                                 </div>
                               )}
 
                               {/* Konten Opsi */}
                               <div className="flex-1 min-w-0">
-                                <div className="flex items-center gap-2">
+                                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                                   <span className="text-xs uppercase font-bold tracking-wider text-gold-dark">
                                     Opsi {c.order_number || idx + 1}
                                   </span>
@@ -688,11 +683,11 @@ export default function VotePage() {
                                     </span>
                                   )}
                                 </div>
-                                <h3 className="font-serif text-lg sm:text-xl text-navy font-bold leading-snug mt-0.5">
+                                <h3 className="font-serif text-base sm:text-xl text-navy font-bold leading-snug mt-0.5">
                                   {label}
                                 </h3>
                                 {c.description && (
-                                  <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
+                                  <p className="text-xs sm:text-sm text-muted-foreground mt-1 leading-relaxed">
                                     {c.description}
                                   </p>
                                 )}
@@ -707,16 +702,16 @@ export default function VotePage() {
 
                 {/* STEP FEEDBACK: KOTAK ASPIRASI (100% ANONIM) */}
                 {isFeedbackStep && (
-                  <Card className="border-border/80 shadow-sm overflow-hidden mb-8">
+                  <Card className="border-border/80 shadow-sm overflow-hidden mb-6 sm:mb-8">
                     <div className="h-1.5 bg-gradient-to-r from-navy via-gold to-gold-dark" />
-                    <CardContent className="p-6 sm:p-8 space-y-4">
-                      <div className="flex items-center gap-2 mb-1">
-                        <div className="h-9 w-9 rounded-full bg-gold/20 flex items-center justify-center text-gold-dark">
+                    <CardContent className="p-4 sm:p-8 space-y-4">
+                      <div className="flex items-start sm:items-center gap-3 mb-1">
+                        <div className="h-9 w-9 rounded-full bg-gold/20 flex items-center justify-center text-gold-dark shrink-0">
                           <MessageSquare className="h-5 w-5" />
                         </div>
-                        <div>
-                          <h2 className="font-serif text-2xl text-navy">Kotak Aspirasi: Kritik & Saran</h2>
-                          <p className="text-xs text-muted-foreground">Bagikan masukan Anda untuk kepengurusan dan alumni.</p>
+                        <div className="min-w-0">
+                          <h2 className="font-serif text-xl sm:text-2xl text-navy leading-snug">Kotak Aspirasi: Kritik & Saran</h2>
+                          <p className="text-xs text-muted-foreground mt-0.5">Bagikan masukan Anda untuk kepengurusan dan alumni.</p>
                         </div>
                       </div>
 
@@ -736,14 +731,14 @@ export default function VotePage() {
                       <Textarea
                         value={feedbackText}
                         onChange={(e) => setFeedbackText(e.target.value)}
-                        rows={6}
+                        rows={5}
                         placeholder="Tuliskan aspirasi, masukan program kerja, atau evaluasi Anda di sini... (Boleh dikosongkan jika tidak ada)"
-                        className="resize-none"
+                        className="resize-none text-sm"
                       />
 
-                      <div className="flex items-center justify-between text-xs text-muted-foreground">
+                      <div className="flex items-start justify-between gap-3 text-xs text-muted-foreground">
                         <span>Opsional — Anda boleh mengosongkan kolom ini jika tidak ingin memberikan masukan.</span>
-                        <span>{feedbackText.length} karakter</span>
+                        <span className="shrink-0 whitespace-nowrap font-medium">{feedbackText.length} karakter</span>
                       </div>
                     </CardContent>
                   </Card>
@@ -751,14 +746,14 @@ export default function VotePage() {
 
                 {/* STEP REVIEW & KONFIRMASI */}
                 {isReviewStep && (
-                  <div className="space-y-6 mb-8">
+                  <div className="space-y-6 mb-6 sm:mb-8">
                     <Card className="border-border/80 shadow-sm overflow-hidden">
                       <div className="h-1.5 bg-gradient-to-r from-navy via-gold to-gold-dark" />
-                      <CardContent className="p-6 sm:p-8">
-                        <h2 className="font-serif text-2xl text-navy mb-1">
+                      <CardContent className="p-4 sm:p-8">
+                        <h2 className="font-serif text-xl sm:text-2xl text-navy mb-1">
                           Tinjau Pilihan Suara Anda
                         </h2>
-                        <p className="text-xs text-muted-foreground mb-6">
+                        <p className="text-xs text-muted-foreground mb-5 sm:mb-6">
                           Pastikan semua pilihan Anda sudah sesuai sebelum mengirim ke kotak suara resmi.
                         </p>
 
@@ -771,33 +766,33 @@ export default function VotePage() {
                             return (
                               <div
                                 key={q.id || idx}
-                                className="p-4 rounded-xl border border-border bg-secondary/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                                className="p-3.5 sm:p-4 rounded-xl border border-border bg-secondary/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                               >
-                                <div className="flex-1">
+                                <div className="flex-1 min-w-0">
                                   <div className="text-xs uppercase font-bold text-gold-dark tracking-wider mb-1">
                                     Pertanyaan {idx + 1}
                                   </div>
-                                  <div className="font-semibold text-navy text-base leading-snug">
+                                  <div className="font-semibold text-navy text-sm sm:text-base leading-snug">
                                     {q.title}
                                   </div>
                                 </div>
 
-                                <div className="text-right sm:border-l sm:border-border sm:pl-4 min-w-[200px]">
+                                <div className="pt-2.5 border-t border-border/70 sm:pt-0 sm:border-t-0 sm:border-l sm:border-border sm:pl-4 sm:text-right sm:min-w-[200px]">
                                   {chosenCand ? (
-                                    <div className="flex items-center sm:justify-end gap-2">
-                                      <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
-                                      <span className="font-bold text-navy">
+                                    <div className="flex items-start sm:items-center sm:justify-end gap-2">
+                                      <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5 sm:mt-0" />
+                                      <span className="font-bold text-navy text-sm sm:text-base leading-snug">
                                         {chosenCand.label || chosenCand.name}
                                       </span>
                                     </div>
                                   ) : (
                                     <span className="text-xs italic text-red-600 flex items-center sm:justify-end gap-1">
-                                      <AlertCircle className="h-3.5 w-3.5" /> Belum dijawab
+                                      <AlertCircle className="h-3.5 w-3.5 shrink-0" /> Belum dijawab
                                     </span>
                                   )}
                                   <button
                                     onClick={() => setActiveStep(idx)}
-                                    className="text-xs text-gold-dark hover:underline block mt-1 sm:text-right"
+                                    className="text-xs text-gold-dark hover:underline block mt-1.5 sm:ml-auto"
                                   >
                                     Ubah pilihan
                                   </button>
@@ -807,14 +802,14 @@ export default function VotePage() {
                           })}
 
                           {hasFeedbackStep && (
-                            <div className="p-4 rounded-xl border border-border bg-secondary/30">
+                            <div className="p-3.5 sm:p-4 rounded-xl border border-border bg-secondary/30">
                               <div className="flex items-center justify-between gap-2 mb-2">
                                 <div className="text-xs uppercase font-bold text-gold-dark tracking-wider flex items-center gap-1.5">
-                                  <MessageSquare className="h-3.5 w-3.5" /> Kritik & Saran Anonim
+                                  <MessageSquare className="h-3.5 w-3.5 shrink-0" /> Kritik & Saran Anonim
                                 </div>
                                 <button
                                   onClick={() => setActiveStep(feedbackStepIndex)}
-                                  className="text-xs text-gold-dark hover:underline"
+                                  className="text-xs text-gold-dark hover:underline shrink-0"
                                 >
                                   Ubah masukan
                                 </button>
@@ -832,8 +827,8 @@ export default function VotePage() {
                           )}
                         </div>
 
-                        <div className="mt-6 pt-4 border-t border-border flex items-center gap-2 text-xs text-muted-foreground">
-                          <ShieldCheck className="h-4 w-4 text-gold-dark shrink-0" />
+                        <div className="mt-5 sm:mt-6 pt-4 border-t border-border flex items-start sm:items-center gap-2 text-xs text-muted-foreground">
+                          <ShieldCheck className="h-4 w-4 text-gold-dark shrink-0 mt-0.5 sm:mt-0" />
                           <span>Setelah dikonfirmasi, suara akan direkam secara permanen dan tidak dapat diubah kembali.</span>
                         </div>
                       </CardContent>
@@ -842,12 +837,12 @@ export default function VotePage() {
                 )}
 
                 {/* BOTTOM NAVIGATION CONTROLS */}
-                <div className="sticky bottom-4 z-30 bg-card border border-border/90 shadow-xl rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-3">
+                <div className="sticky bottom-0 sm:bottom-4 z-30 -mx-4 sm:mx-0 bg-card/95 backdrop-blur-sm border-t sm:border border-border/90 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] sm:shadow-xl rounded-none sm:rounded-2xl px-4 py-3 sm:p-5 flex items-center justify-between gap-2 sm:gap-3">
                   <Button
                     variant="outline"
                     onClick={handlePrev}
                     disabled={activeStep === 0}
-                    className="border-navy/20 text-navy"
+                    className="border-navy/20 text-navy px-3 sm:px-4 shrink-0"
                   >
                     <ChevronLeft className="h-4 w-4 mr-1" /> Sebelumnya
                   </Button>
@@ -864,16 +859,18 @@ export default function VotePage() {
                     <Button
                       onClick={handleNext}
                       disabled={!canProceedFromQuestion()}
-                      className="bg-navy hover:bg-navy-light text-white px-6"
+                      className="bg-navy hover:bg-navy-light text-white px-4 sm:px-6 flex-1 sm:flex-initial"
                     >
-                      {activeStep === reviewStepIndex - 1 ? 'Tinjau Pilihan' : 'Selanjutnya'} <ChevronRight className="h-4 w-4 ml-1" />
+                      {activeStep === reviewStepIndex - 1 ? 'Tinjau Pilihan' : 'Selanjutnya'} <ChevronRight className="h-4 w-4 ml-1 shrink-0" />
                     </Button>
                   ) : (
                     <Button
                       onClick={() => setConfirmOpen(true)}
-                      className="bg-emerald-600 hover:bg-emerald-700 text-white px-8 shadow"
+                      className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 sm:px-8 shadow flex-1 sm:flex-initial whitespace-nowrap"
                     >
-                      Kirim Suara Sekarang <CheckCircle2 className="h-5 w-5 ml-2" />
+                      <span className="sm:hidden">Kirim Suara</span>
+                      <span className="hidden sm:inline">Kirim Suara Sekarang</span>
+                      <CheckCircle2 className="h-4 w-4 sm:h-5 sm:w-5 ml-1.5 sm:ml-2 shrink-0" />
                     </Button>
                   )}
                 </div>
