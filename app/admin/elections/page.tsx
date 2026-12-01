@@ -467,7 +467,24 @@ export default function AdminElectionsPage() {
                             <RowActions onEdit={policy.electionEditable(e.id) ? () => openEdit(e) : undefined} onDelete={policy.electionEditable(e.id) ? () => setConfirmDel({ id: e.id, label: e.name }) : undefined} />
                             {policy.electionEditable(e.id) && <button type="button" className="text-xs text-navy underline" onClick={async () => {
                               if (!window.confirm('Aktifkan pemilihan? Pertanyaan, opsi, jadwal dan daftar pemilih akan dikunci meskipun waktu mulai belum tiba.')) return
-                              try { await apiFetch(`/admin/elections/${e.id}`, { method: 'PUT', body: { status: 'active' } }); await loadData() } catch (err: any) { toast.error(err.message || 'Gagal mengaktifkan'); await loadData() }
+                              try {
+                                await apiFetch(`/admin/elections/${e.id}`, {
+                                  method: 'PUT',
+                                  body: {
+                                    name: e.name,
+                                    question: e.question || e.name,
+                                    description: e.description || '',
+                                    image_url: e.image_url || '',
+                                    start_time: new Date(e.start_time).toISOString(),
+                                    end_time: new Date(e.end_time).toISOString(),
+                                    status: 'active',
+                                    enable_feedback: !!e.enable_feedback,
+                                    feedback_prompt: e.feedback_prompt || '',
+                                  },
+                                })
+                                toast.success(`Pemilihan "${e.name}" berhasil diaktifkan`)
+                                await loadData()
+                              } catch (err: any) { toast.error(err.message || 'Gagal mengaktifkan'); await loadData() }
                             }}>Aktifkan dan kunci</button>}
                             {!policy.electionEditable(e.id) && <span className="text-xs text-muted-foreground">Konfigurasi terkunci</span>}
                           </div>

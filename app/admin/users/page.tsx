@@ -241,7 +241,7 @@ export default function AdminUsersPage() {
   const openCreate = () => {
     setModal({
       mode: 'create',
-      values: { name: '', email: '', password: '', id_batch: '', number: '', role: policy.rosterOpen ? 'voter' : 'operator' },
+      values: { name: '', email: '', password: '', id_batch: '', number: '', role: 'voter' },
     })
   }
 
@@ -418,9 +418,9 @@ export default function AdminUsersPage() {
                 : 'Kelola akun alumni, hak akses, angkatan, dan administrator sistem.'
             }
             count={meta.total}
-            onCreate={policy.ready && (!isOperator || policy.rosterOpen) ? openCreate : undefined}
+            onCreate={policy.ready ? openCreate : undefined}
             createLabel={isOperator ? 'Tambah Voter' : 'Tambah Pengguna'}
-            onImport={policy.rosterOpen ? () => setShowImport(true) : undefined}
+            onImport={policy.ready ? () => setShowImport(true) : undefined}
             importLabel="Impor CSV"
           />
 
@@ -712,7 +712,7 @@ export default function AdminUsersPage() {
                     >
                       <SelectTrigger><SelectValue placeholder="Pilih peran" /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="voter" disabled={!policy.rosterOpen}>Voter (Pemilih Alumni)</SelectItem>
+                        <SelectItem value="voter">Voter (Pemilih Alumni)</SelectItem>
                         <SelectItem value="operator">Operator (Petugas Voter)</SelectItem>
                         <SelectItem value="admin">Administrator</SelectItem>
                       </SelectContent>
