@@ -105,10 +105,8 @@ async function proxyRequest(request, baseUrlStr, segments, allowedPrefixes, miss
     const auth = request.headers.get('authorization')
     if (auth) headers['Authorization'] = auth
 
-    const clientIp =
-      request.headers.get('x-vercel-forwarded-for')?.split(',')[0]?.trim() ||
-      request.headers.get('x-real-ip')?.trim() ||
-      request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
+    // Hanya teruskan header IP yang dikelola edge Vercel untuk mencegah spoofing X-Forwarded-For di mode standalone
+    const clientIp = request.headers.get('x-vercel-forwarded-for')?.split(',')[0]?.trim()
     if (clientIp) {
       headers['X-Forwarded-For'] = clientIp
       headers['X-Real-IP'] = clientIp
@@ -127,7 +125,7 @@ async function proxyRequest(request, baseUrlStr, segments, allowedPrefixes, miss
     }
   }
 
-  const resp = await fetch(result.target, { method, headers, body, cache: 'no-store' })
+  const resp = await fetch(result.target, { method, headers, body, cache: 'no-store', redirect: 'manual' })
   const text = await resp.text()
   return cors(
     new NextResponse(text, {
@@ -180,7 +178,7 @@ async function handler(request, { params }) {
   } catch (e) {
     console.error('Proxy error:', e)
     return cors(
-      NextResponse.json({ status: 'error', message: 'Gagal menghubungi server API: ' + e.message }, { status: 502 }),
+      NextResponse.json({ status: 'error', message: 'Gagal menghubungi server API' }, { status: 502 }),
       request
     )
   }

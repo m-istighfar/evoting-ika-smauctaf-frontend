@@ -147,8 +147,12 @@ export default function AdminUsersPage() {
 
   const downloadActivationLinksCSV = (items: any[]) => {
     const escapeCell = (val: any) => {
-      const s = String(val ?? '')
-      if (s.includes(',') || s.includes('"') || s.includes('\n')) {
+      let s = String(val ?? '')
+      // Netralkan karakter awal formula spreadsheet (CSV Formula Injection)
+      if (/^[=+\-@\t\r]/.test(s)) {
+        s = `'${s}`
+      }
+      if (s.includes(',') || s.includes('"') || s.includes('\n') || s.includes('\r')) {
         return `"${s.replace(/"/g, '""')}"`
       }
       return s
