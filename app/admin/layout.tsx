@@ -9,7 +9,7 @@ import {
 import { Button } from '@/components/ui/button'
 import {
   LayoutDashboard, CalendarDays, UserSquare2, GraduationCap, Users2,
-  ListChecks, LogOut, Menu, ShieldCheck,
+  ListChecks, UserCheck, ScrollText, LogOut, Menu, ShieldCheck,
 } from 'lucide-react'
 
 const NAV = [
@@ -19,6 +19,8 @@ const NAV = [
   { href: '/admin/batches', label: 'Angkatan', icon: GraduationCap },
   { href: '/admin/users', label: 'Pengguna', icon: Users2 },
   { href: '/admin/results', label: 'Hasil Suara', icon: ListChecks },
+  { href: '/admin/voter-logs', label: 'Log Pemilih', icon: UserCheck },
+  { href: '/admin/audit-logs', label: 'Audit Log', icon: ScrollText },
 ]
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
