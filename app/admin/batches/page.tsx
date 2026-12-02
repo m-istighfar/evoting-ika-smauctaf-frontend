@@ -4,7 +4,7 @@ import { useConfigurationPolicy } from '@/hooks/use-configuration-policy'
 
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { toast } from 'sonner'
-import { apiFetch } from '@/lib/api'
+import { apiFetch, uploadImage, resolveImageUrl } from '@/lib/api'
 import { useDebounce } from '@/hooks/use-debounce'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -19,13 +19,39 @@ import {
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from '@/components/ui/dialog'
-import { Loader2, Search, X } from 'lucide-react'
+import { Loader2, Search, X, GraduationCap, Trash2 } from 'lucide-react'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
   TableToolbar, RowActions, EmptyRow, Field, ConfirmDeleteDialog, ImportDialog,
   BulkActionToolbar, ConfirmBulkDeleteDialog,
 } from '@/components/admin/admin-shared'
 import { TablePagination } from '@/components/admin/table-pagination'
+
+function BatchLogoThumb({ url, name }: { url?: string; name?: string }) {
+  const [failed, setFailed] = useState(false)
+  const resolved = resolveImageUrl(url)
+
+  useEffect(() => {
+    setFailed(false)
+  }, [url])
+
+  if (!resolved || failed) {
+    return (
+      <div className="h-9 w-9 rounded-md border border-border bg-secondary/50 flex items-center justify-center text-muted-foreground">
+        <GraduationCap className="h-4 w-4" />
+      </div>
+    )
+  }
+
+  return (
+    <img
+      src={resolved}
+      alt={name ? `Logo ${name}` : 'Logo Angkatan'}
+      className="h-9 w-9 rounded-md border border-border bg-white object-contain p-0.5"
+      onError={() => setFailed(true)}
+    />
+  )
+}
 
 export default function AdminBatchesPage() {
   const policy = useConfigurationPolicy()
@@ -46,6 +72,7 @@ export default function AdminBatchesPage() {
 
   const [modal, setModal] = useState<{ mode: 'create' | 'edit'; values: any } | null>(null)
   const [saving, setSaving] = useState(false)
+  const [uploadingLogo, setUploadingLogo] = useState(false)
   const [confirmDel, setConfirmDel] = useState<{ id: number | string; label: string } | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [showImport, setShowImport] = useState(false)
@@ -121,7 +148,7 @@ export default function AdminBatchesPage() {
   const openCreate = () => {
     setModal({
       mode: 'create',
-      values: { name: '', branch: '', number: '' },
+      values: { name: '', branch: '', number: '', image_url: '' },
     })
   }
 
@@ -134,12 +161,37 @@ export default function AdminBatchesPage() {
         name: row.name || '',
         branch: row.branch || '',
         number: row.number ?? '',
+        image_url: row.image_url || '',
       },
     })
   }
 
   const setVal = (k: string, val: any) => {
     setModal((m) => m ? { ...m, values: { ...m.values, [k]: val } } : null)
+  }
+
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+      toast.error('Format logo harus PNG, JPG, atau WebP')
+      return
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error('Ukuran logo maksimal 2 MB')
+      return
+    }
+    setUploadingLogo(true)
+    try {
+      const imageUrl = await uploadImage('batches', file)
+      setVal('image_url', imageUrl)
+      toast.success('Logo berhasil diunggah')
+    } catch (err: any) {
+      toast.error(err.message || 'Gagal mengunggah logo')
+    } finally {
+      setUploadingLogo(false)
+    }
   }
 
   const submitModal = async (e: React.FormEvent) => {
@@ -152,6 +204,7 @@ export default function AdminBatchesPage() {
         name: values.name,
         branch: values.branch,
         number: Number(values.number),
+        image_url: (values.image_url || '').trim(),
       }
 
       if (mode === 'create') {
@@ -317,6 +370,7 @@ export default function AdminBatchesPage() {
                     />
                   </TableHead>
                   <TableHead>No.</TableHead>
+                  <TableHead className="w-16">Logo</TableHead>
                   <TableHead>Nama Angkatan</TableHead>
                   <TableHead>Cabang / Kampus</TableHead>
                   <TableHead className="text-right">Aksi</TableHead>
@@ -325,7 +379,7 @@ export default function AdminBatchesPage() {
               <TableBody>
                 {batches.length === 0 ? (
                   <EmptyRow
-                    span={5}
+                    span={6}
                     text={
                       isFiltered
                         ? 'Tidak ada angkatan yang cocok dengan kriteria pencarian/filter.'
@@ -345,6 +399,9 @@ export default function AdminBatchesPage() {
                           /></fieldset>
                         </TableCell>
                         <TableCell className="font-medium text-navy">{b.number}</TableCell>
+                        <TableCell>
+                          <BatchLogoThumb url={b.image_url} name={b.name} />
+                        </TableCell>
                         <TableCell>{b.name}</TableCell>
                         <TableCell className="text-sm text-muted-foreground">{b.branch}</TableCell>
                         <TableCell>
@@ -411,11 +468,50 @@ export default function AdminBatchesPage() {
                     placeholder="11"
                   />
                 </Field>
+                <Field label="Logo Angkatan (Opsional)">
+                  <div className="space-y-3">
+                    {modal.values.image_url ? (
+                      <div className="flex items-center gap-3 rounded-lg border border-border bg-secondary/30 p-2.5">
+                        <img
+                          src={resolveImageUrl(modal.values.image_url)}
+                          alt="Preview Logo Angkatan"
+                          className="h-14 w-14 rounded-md border border-border bg-white object-contain p-1 shrink-0"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-medium text-navy truncate">{modal.values.image_url}</p>
+                          <p className="text-[11px] text-muted-foreground">PNG, JPG, atau WebP (maks. 2 MB)</p>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          disabled={uploadingLogo || saving}
+                          onClick={() => setVal('image_url', '')}
+                          className="text-destructive hover:text-destructive hover:bg-destructive/10 shrink-0"
+                        >
+                          <Trash2 className="h-4 w-4 mr-1" /> Hapus Logo
+                        </Button>
+                      </div>
+                    ) : (
+                      <p className="text-xs text-muted-foreground">Belum ada logo. Unggah file PNG, JPG, atau WebP (maks. 2 MB).</p>
+                    )}
+                    <label className="inline-flex items-center gap-2">
+                      <Input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        onChange={handleLogoUpload}
+                        disabled={uploadingLogo || saving}
+                        className="cursor-pointer file:mr-3 file:rounded-md file:border-0 file:bg-navy/10 file:px-3 file:py-1 file:text-xs file:font-medium file:text-navy"
+                      />
+                      {uploadingLogo && <Loader2 className="h-4 w-4 animate-spin text-navy shrink-0" />}
+                    </label>
+                  </div>
+                </Field>
               </div>
 
               <DialogFooter className="gap-2 sm:gap-0">
-                <Button variant="outline" type="button" onClick={() => setModal(null)} disabled={saving}>Batal</Button>
-                <Button className="bg-navy hover:bg-navy-light text-white" type="submit" disabled={saving || !policy.ready}>
+                <Button variant="outline" type="button" onClick={() => setModal(null)} disabled={saving || uploadingLogo}>Batal</Button>
+                <Button className="bg-navy hover:bg-navy-light text-white" type="submit" disabled={saving || uploadingLogo || !policy.ready}>
                   {saving ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Menyimpan...</> : 'Simpan Angkatan'}
                 </Button>
               </DialogFooter>

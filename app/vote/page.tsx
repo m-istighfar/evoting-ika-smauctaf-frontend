@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { toast } from 'sonner'
 import {
   apiFetch, getSession, clearToken, fmtDate, electionStatus, STATUS_LABEL,
-  saveReceipt, getReceipts, UserSession,
+  saveReceipt, getReceipts, resolveImageUrl, UserSession,
 } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -43,6 +43,8 @@ export default function VotePage() {
   const [candidates, setCandidates] = useState<any[]>([])
   const [receipts, setReceipts] = useState<Record<string, any>>({})
   const [votedElectionIds, setVotedElectionIds] = useState<Record<string, boolean>>({})
+  const [myBatch, setMyBatch] = useState<any>(null)
+  const [logoError, setLogoError] = useState(false)
 
   // Active voting state
   const [selectedElection, setSelectedElection] = useState<any>(null)
@@ -77,13 +79,16 @@ export default function VotePage() {
   const load = async () => {
     setLoading(true)
     try {
-      const [el, ca, votedRes] = await Promise.all([
+      const [el, ca, votedRes, batchRes] = await Promise.all([
         apiFetch('/elections'),
         apiFetch('/candidates').catch(() => ({ data: [] })),
         apiFetch('/me/voted-elections').catch(() => ({ data: [] })),
+        apiFetch('/me/batch').catch(() => null),
       ])
       setElections(Array.isArray(el?.data) ? el.data : [])
       setCandidates(Array.isArray(ca?.data) ? ca.data : [])
+      setMyBatch(batchRes?.data || null)
+      setLogoError(false)
       const votedMap: Record<string, boolean> = {}
       if (Array.isArray(votedRes?.data)) {
         for (const id of votedRes.data) {
@@ -378,6 +383,15 @@ export default function VotePage() {
 
   if (!session) return null
 
+  const batchLogoUrl = resolveImageUrl(myBatch?.image_url || session.batchImageUrl)
+  const displayBatchName = myBatch?.name || session.batchName
+  const displayBatchNumber = myBatch?.number ?? session.batchNumber
+  const displayBatchBranch = myBatch?.branch || session.batchBranch
+  const batchLabel = displayBatchName
+    ? `${displayBatchNumber ? `Angkatan ${displayBatchNumber} - ` : ''}${displayBatchName}${displayBatchBranch ? ` (${displayBatchBranch})` : ''}`
+    : undefined
+  const activeBatchLogo = !logoError && batchLogoUrl ? batchLogoUrl : undefined
+
   return (
     <div className="min-h-screen bg-background">
       {/* HEADER */}
@@ -391,9 +405,8 @@ export default function VotePage() {
           <NavUser
             user={{
               name: session.name || 'Pemilih',
-              batchLabel: session.batchName
-                ? `${session.batchNumber ? `Angkatan ${session.batchNumber} - ` : ''}${session.batchName}${session.batchBranch ? ` (${session.batchBranch})` : ''}`
-                : undefined,
+              batchLabel,
+              batchImageUrl: activeBatchLogo,
             }}
             onChangePassword={() => setPwdOpen(true)}
             onLogout={logout}
@@ -404,19 +417,31 @@ export default function VotePage() {
       <main className="container px-4 sm:px-6 py-5 sm:py-8 max-w-4xl">
         {!selectedElection ? (
           <>
-            <div className="mb-6 sm:mb-8">
-              <h1 className="font-serif text-2xl sm:text-3xl text-navy mb-2">
-                Selamat Datang, {session.name || 'Pemilih'}.
-              </h1>
-              <p className="text-sm sm:text-base text-muted-foreground">
-                {session.batchName ? (
-                  <span>
-                    Anda terdaftar sebagai alumni <strong className="text-navy">Angkatan {session.batchNumber ? `${session.batchNumber} - ` : ''}{session.batchName}{session.batchBranch ? ` (${session.batchBranch})` : ''}</strong>. Silakan pilih sesi voting di bawah ini untuk berpartisipasi.
-                  </span>
-                ) : (
-                  <span>Pilih sesi voting di bawah ini untuk memberikan suara Anda.</span>
-                )}
-              </p>
+            <div className="mb-6 sm:mb-8 flex items-start sm:items-center gap-4">
+              {activeBatchLogo && (
+                <div className="h-14 w-14 sm:h-16 sm:w-16 rounded-xl border border-gold/30 bg-white p-1.5 shadow-sm shrink-0 flex items-center justify-center">
+                  <img
+                    src={activeBatchLogo}
+                    alt={`Logo ${displayBatchName || 'Angkatan'}`}
+                    className="h-full w-full object-contain"
+                    onError={() => setLogoError(true)}
+                  />
+                </div>
+              )}
+              <div className="min-w-0 flex-1">
+                <h1 className="font-serif text-2xl sm:text-3xl text-navy mb-2">
+                  Selamat Datang, {session.name || 'Pemilih'}.
+                </h1>
+                <p className="text-sm sm:text-base text-muted-foreground">
+                  {displayBatchName ? (
+                    <span>
+                      Anda terdaftar sebagai alumni <strong className="text-navy">Angkatan {displayBatchNumber ? `${displayBatchNumber} - ` : ''}{displayBatchName}{displayBatchBranch ? ` (${displayBatchBranch})` : ''}</strong>. Silakan pilih sesi voting di bawah ini untuk berpartisipasi.
+                    </span>
+                  ) : (
+                    <span>Pilih sesi voting di bawah ini untuk memberikan suara Anda.</span>
+                  )}
+                </p>
+              </div>
             </div>
             {loading ? (
               <div className="grid md:grid-cols-2 gap-6"><Skeleton className="h-44" /><Skeleton className="h-44" /></div>

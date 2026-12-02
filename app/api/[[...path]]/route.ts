@@ -4,7 +4,7 @@ import { posix as posixPath } from 'path'
 const EXTERNAL = process.env.EVOTING_API_URL
 const BALLOT_BOX = process.env.EVOTING_BALLOTBOX_URL
 
-const ALLOWED_BE_PREFIXES = ['/login', '/activate', '/me', '/candidates', '/elections', '/batches', '/ballots', '/admin']
+const ALLOWED_BE_PREFIXES = ['/login', '/activate', '/me', '/candidates', '/elections', '/batches', '/ballots', '/admin', '/uploads']
 const ALLOWED_BB_PREFIXES = ['/ballots', '/health', '/elections', '/results', '/verify']
 
 function cors(res, request) {
@@ -118,19 +118,44 @@ async function proxyRequest(request, baseUrlStr, segments, allowedPrefixes, miss
 
   let body
   if (method !== 'GET' && method !== 'DELETE' && method !== 'HEAD') {
-    const txt = await request.text()
-    if (txt) {
-      body = txt
-      headers['Content-Type'] = request.headers.get('content-type') || 'application/json'
+    const reqContentType = request.headers.get('content-type') || ''
+    if (reqContentType.toLowerCase().startsWith('multipart/form-data')) {
+      const buf = await request.arrayBuffer()
+      if (buf.byteLength > 0) {
+        body = buf
+        headers['Content-Type'] = reqContentType
+      }
+    } else {
+      const txt = await request.text()
+      if (txt) {
+        body = txt
+        headers['Content-Type'] = reqContentType || 'application/json'
+      }
     }
   }
 
   const resp = await fetch(result.target, { method, headers, body, cache: 'no-store', redirect: 'manual' })
+  const respContentType = resp.headers.get('content-type') || 'application/json'
+  if (respContentType.toLowerCase().startsWith('image/')) {
+    const bin = await resp.arrayBuffer()
+    return cors(
+      new NextResponse(bin, {
+        status: resp.status,
+        headers: {
+          'Content-Type': respContentType,
+          'Cache-Control': resp.headers.get('cache-control') || 'public, max-age=86400',
+          'X-Content-Type-Options': 'nosniff',
+        },
+      }),
+      request
+    )
+  }
+
   const text = await resp.text()
   return cors(
     new NextResponse(text, {
       status: resp.status,
-      headers: { 'Content-Type': resp.headers.get('content-type') || 'application/json' },
+      headers: { 'Content-Type': respContentType },
     }),
     request
   )

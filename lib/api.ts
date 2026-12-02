@@ -13,6 +13,7 @@ export interface DecodedToken {
   batch_name?: string
   batch_number?: number
   batch_branch?: string
+  batch_image_url?: string
   exp?: number
   [key: string]: any
 }
@@ -26,6 +27,7 @@ export interface UserSession {
   batchName?: string
   batchNumber?: number
   batchBranch?: string
+  batchImageUrl?: string
 }
 
 export interface ApiFetchOptions {
@@ -96,7 +98,48 @@ export function getSession(): UserSession | null {
     batchName: d.batch_name,
     batchNumber: d.batch_number,
     batchBranch: d.batch_branch,
+    batchImageUrl: d.batch_image_url,
   }
+}
+
+export function resolveImageUrl(url?: string | null): string {
+  const trimmed = (url || '').trim()
+  if (!trimmed) return ''
+  if (trimmed.startsWith('/uploads/')) return `${BE}${trimmed}`
+  return trimmed
+}
+
+export async function uploadImage(
+  category: 'batches' | 'candidates' | 'elections',
+  file: File
+): Promise<string> {
+  const form = new FormData()
+  form.append('file', file)
+  const headers: Record<string, string> = {}
+  const t = getToken()
+  if (t) headers['Authorization'] = `Bearer ${t}`
+
+  const res = await fetch(`${BE}/admin/uploads/${category}`, {
+    method: 'POST',
+    headers,
+    body: form,
+  })
+  let data: any = null
+  try {
+    data = await res.json()
+  } catch (e) {}
+  if (!res.ok || (data && data.status === 'error')) {
+    const msg = (data && data.message) || `Gagal mengunggah gambar (${res.status})`
+    const err: any = new Error(msg)
+    err.status = res.status
+    err.payload = data
+    throw err
+  }
+  const imageUrl = data?.data?.image_url
+  if (!imageUrl) {
+    throw new Error('Respons server tidak menyertakan image_url')
+  }
+  return imageUrl
 }
 
 export async function apiFetch<T = any>(

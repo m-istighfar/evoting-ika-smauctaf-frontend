@@ -1,6 +1,6 @@
 'use client'
 
-import type { ComponentType } from 'react'
+import { useState, type ComponentType } from 'react'
 import { ChevronsUpDown, GraduationCap, KeyRound, LogOut } from 'lucide-react'
 import { Avatar as RawAvatar, AvatarFallback as RawAvatarFallback } from '@/components/ui/avatar'
 import {
@@ -24,6 +24,7 @@ export interface NavUserProps {
   user: {
     name: string
     batchLabel?: string
+    batchImageUrl?: string
   }
   onChangePassword: () => void
   onLogout: () => void
@@ -37,8 +38,10 @@ function getInitials(name: string): string {
 }
 
 export function NavUser({ user, onChangePassword, onLogout }: NavUserProps) {
+  const [logoFailed, setLogoFailed] = useState(false)
   const initials = getInitials(user.name)
   const subtitle = user.batchLabel || 'Pemilih Terverifikasi'
+  const showBatchLogo = Boolean(user.batchImageUrl && !logoFailed)
 
   return (
     <DropdownMenu>
@@ -69,8 +72,17 @@ export function NavUser({ user, onChangePassword, onLogout }: NavUserProps) {
             </Avatar>
             <div className="grid flex-1 text-left text-sm leading-tight">
               <span className="truncate font-semibold text-navy">{user.name}</span>
-              <span className="truncate text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
-                {user.batchLabel && <GraduationCap className="h-3 w-3 shrink-0 text-gold-dark" />}
+              <span className="truncate text-xs text-muted-foreground flex items-center gap-1.5 mt-0.5">
+                {showBatchLogo ? (
+                  <img
+                    src={user.batchImageUrl}
+                    alt={user.batchLabel || 'Logo Angkatan'}
+                    className="h-4 w-4 rounded-sm object-contain shrink-0"
+                    onError={() => setLogoFailed(true)}
+                  />
+                ) : (
+                  user.batchLabel && <GraduationCap className="h-3 w-3 shrink-0 text-gold-dark" />
+                )}
                 <span className="truncate">{subtitle}</span>
               </span>
             </div>
