@@ -38,16 +38,24 @@ export interface ApiFetchOptions {
 
 export function getToken(): string | null {
   if (typeof window === 'undefined') return null
-  return localStorage.getItem(TOKEN_KEY)
+  return localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY)
 }
 
-export function setToken(t: string): void {
-  if (typeof window !== 'undefined') localStorage.setItem(TOKEN_KEY, t)
+export function setToken(t: string, remember = false): void {
+  if (typeof window === 'undefined') return
+  localStorage.removeItem(TOKEN_KEY)
+  sessionStorage.removeItem(TOKEN_KEY)
+  if (remember) {
+    localStorage.setItem(TOKEN_KEY, t)
+  } else {
+    sessionStorage.setItem(TOKEN_KEY, t)
+  }
 }
 
 export function clearToken(): void {
   if (typeof window !== 'undefined') {
     localStorage.removeItem(TOKEN_KEY)
+    sessionStorage.removeItem(TOKEN_KEY)
     // Bersihkan seluruh cache receipt (baik legacy maupun per-user) agar aman di browser bersama
     localStorage.removeItem(RECEIPT_KEY)
     const keysToRemove: string[] = []

@@ -8,12 +8,14 @@ import { apiFetch, setToken, decodeToken, getSession } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Loader2, ArrowLeft, ShieldCheck } from 'lucide-react'
 
 export default function LoginPage() {
   const router = useRouter()
   const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
+  const [rememberMe, setRememberMe] = useState(false)
   const [loading, setLoading] = useState(false)
 
   useEffect(() => {
@@ -28,12 +30,16 @@ export default function LoginPage() {
       const res = await apiFetch('/login', {
         method: 'POST',
         auth: false,
-        body: { identifier: identifier.trim(), password },
+        body: { identifier: identifier.trim(), password, remember_me: rememberMe },
       })
       const token = res?.data?.token
       if (!token) throw new Error('Token tidak ditemukan pada respons')
-      setToken(token)
       const d = decodeToken(token)
+      const effectiveRemember =
+        typeof res?.data?.remember_me === 'boolean'
+          ? res.data.remember_me
+          : (rememberMe && d?.role === 'voter')
+      setToken(token, effectiveRemember)
       toast.success('Login berhasil')
       router.replace(d?.role === 'admin' ? '/admin' : (d?.role === 'operator' ? '/admin/users' : '/vote'))
     } catch (err: any) {
@@ -93,6 +99,16 @@ export default function LoginPage() {
                 </Link>
               </div>
               <Input id="password" type="password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} required />
+            </div>
+            <div className="flex items-center gap-2.5">
+              <Checkbox
+                id="rememberMe"
+                checked={rememberMe}
+                onCheckedChange={(v) => setRememberMe(!!v)}
+              />
+              <Label htmlFor="rememberMe" className="text-xs font-normal text-muted-foreground cursor-pointer select-none">
+                Ingat saya selama 30 hari (khusus pemilih)
+              </Label>
             </div>
             <Button type="submit" className="w-full bg-navy hover:bg-navy-light text-white h-11" disabled={loading}>
               {loading ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Memproses...</> : 'Masuk'}
