@@ -86,7 +86,12 @@ export default function LoginPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password">Kata Sandi</Label>
+              <div className="flex items-center justify-between gap-2">
+                <Label htmlFor="password">Kata Sandi</Label>
+                <Link href="/forgot-password" className="text-xs font-medium text-gold-dark hover:underline">
+                  Lupa kata sandi?
+                </Link>
+              </div>
               <Input id="password" type="password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} required />
             </div>
             <Button type="submit" className="w-full bg-navy hover:bg-navy-light text-white h-11" disabled={loading}>
