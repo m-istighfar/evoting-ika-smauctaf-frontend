@@ -9,7 +9,7 @@ import {
 import { Button } from '@/components/ui/button'
 import {
   LayoutDashboard, CalendarDays, UserSquare2, GraduationCap, Users2,
-  ListChecks, UserCheck, ScrollText, LogOut, Menu, ShieldCheck,
+  ListChecks, UserCheck, ScrollText, LogOut, Menu, ShieldCheck, Mail,
 } from 'lucide-react'
 
 const NAV = [
@@ -18,6 +18,7 @@ const NAV = [
   { href: '/admin/candidates', label: 'Pilihan Suara', icon: UserSquare2 },
   { href: '/admin/batches', label: 'Angkatan', icon: GraduationCap },
   { href: '/admin/users', label: 'Pengguna', icon: Users2 },
+  { href: '/admin/email-logs', label: 'Log Email', icon: Mail },
   { href: '/admin/results', label: 'Hasil Suara', icon: ListChecks },
   { href: '/admin/voter-logs', label: 'Log Pemilih', icon: UserCheck },
   { href: '/admin/audit-logs', label: 'Audit Log', icon: ScrollText },
@@ -39,7 +40,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       router.replace('/vote')
       return
     }
-    if (s.role === 'operator' && pathname !== '/admin/users') {
+    if (s.role === 'operator' && pathname !== '/admin/users' && pathname !== '/admin/email-logs') {
       router.replace('/admin/users')
       return
     }
@@ -60,7 +61,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }
 
   const visibleNav = session.role === 'operator'
-    ? NAV.filter((n) => n.href === '/admin/users')
+    ? NAV.filter((n) => n.href === '/admin/users' || n.href === '/admin/email-logs')
     : NAV
   const currentNav = visibleNav.find((n) => n.exact ? pathname === n.href : pathname.startsWith(n.href))
 
@@ -117,7 +118,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <Menu className="h-6 w-6 text-navy" />
             </button>
             <h1 className="font-serif text-xl text-navy">
-              {session.role === 'operator' ? 'Manajemen Pemilih (Voter)' : (currentNav?.label || 'Dashboard Admin')}
+              {session.role === 'operator'
+                ? (pathname === '/admin/email-logs' ? 'Log Pengiriman Email' : 'Manajemen Pemilih (Voter)')
+                : (currentNav?.label || 'Dashboard Admin')}
             </h1>
           </div>
           <div className="flex items-center gap-3 text-sm">
