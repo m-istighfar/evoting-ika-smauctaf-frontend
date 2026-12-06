@@ -434,7 +434,7 @@ export default function AdminBatchesPage() {
       <Dialog open={!!modal} onOpenChange={(o) => !saving && !o && setModal(null)}>
         <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
           {modal && (
-            <form onSubmit={submitModal}>
+            <form onSubmit={submitModal} className="min-w-0 w-full">
               <DialogHeader>
                 <DialogTitle className="font-serif text-xl text-navy">
                   {modal.mode === 'create' ? 'Tambah Angkatan' : 'Ubah Angkatan'}
@@ -495,7 +495,7 @@ export default function AdminBatchesPage() {
                     ) : (
                       <p className="text-xs text-muted-foreground">Belum ada logo. Unggah file PNG, JPG, atau WebP (maks. 2 MB).</p>
                     )}
-                    <label className="inline-flex items-center gap-2">
+                    <label className="flex w-full items-center gap-2">
                       <Input
                         type="file"
                         accept="image/png,image/jpeg,image/webp"
