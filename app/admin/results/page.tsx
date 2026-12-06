@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { toast } from 'sonner'
 import {
-  apiFetch, electionStatus, STATUS_LABEL, fmtDate,
+  apiFetch, electionStatus, STATUS_LABEL, fmtDate, resolveImageUrl,
 } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { Card, CardContent } from '@/components/ui/card'
@@ -433,7 +433,7 @@ export default function AdminResultsPage() {
                       </span>
                       {c.image_url && (
                         <img
-                          src={c.image_url}
+                          src={resolveImageUrl(c.image_url)}
                           alt={label}
                           className="h-6 w-6 rounded object-cover border border-border shrink-0"
                           onError={(ev: any) => { ev.target.style.display = 'none' }}

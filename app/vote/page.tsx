@@ -685,7 +685,7 @@ export default function VotePage() {
                               {/* Gambar Opsi jika ada */}
                               {c.image_url ? (
                                 <img
-                                  src={c.image_url}
+                                  src={resolveImageUrl(c.image_url)}
                                   alt={label}
                                   className="h-12 w-12 sm:h-20 sm:w-20 object-cover rounded-lg border border-border shrink-0"
                                   onError={(ev: any) => { ev.target.style.display = 'none' }}

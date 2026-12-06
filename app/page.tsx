@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { apiFetch, fmtDate, electionStatus, STATUS_LABEL, getSession, clearToken } from '@/lib/api'
+import { apiFetch, fmtDate, electionStatus, STATUS_LABEL, getSession, clearToken, resolveImageUrl } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -312,7 +312,7 @@ export default function LandingPage() {
                     >
                       {c.image_url ? (
                         <img
-                          src={c.image_url}
+                          src={resolveImageUrl(c.image_url)}
                           alt={label}
                           className="h-14 w-14 rounded-lg object-cover shrink-0"
                           onError={(ev: any) => { ev.target.style.display = 'none' }}

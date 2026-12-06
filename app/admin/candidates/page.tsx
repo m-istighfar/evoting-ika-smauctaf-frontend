@@ -4,7 +4,7 @@ import { useConfigurationPolicy } from '@/hooks/use-configuration-policy'
 
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { toast } from 'sonner'
-import { apiFetch } from '@/lib/api'
+import { apiFetch, uploadImage, resolveImageUrl } from '@/lib/api'
 import { useDebounce } from '@/hooks/use-debounce'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -21,7 +21,7 @@ import {
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from '@/components/ui/dialog'
-import { Loader2, Search, X, Sparkles } from 'lucide-react'
+import { Loader2, Search, X, Sparkles, Trash2 } from 'lucide-react'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
   RowActions, EmptyRow, Field, ConfirmDeleteDialog,
@@ -51,6 +51,7 @@ export default function AdminCandidatesPage() {
 
   const [modal, setModal] = useState<{ mode: 'create' | 'edit'; values: any } | null>(null)
   const [saving, setSaving] = useState(false)
+  const [uploadingImage, setUploadingImage] = useState(false)
   const [confirmDel, setConfirmDel] = useState<{ id: number | string; label: string } | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [presetLoading, setPresetLoading] = useState(false)
@@ -200,6 +201,30 @@ export default function AdminCandidatesPage() {
     })
   }
 
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+      toast.error('Format gambar harus PNG, JPG, atau WebP')
+      return
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error('Ukuran gambar maksimal 2 MB')
+      return
+    }
+    setUploadingImage(true)
+    try {
+      const imageUrl = await uploadImage('candidates', file)
+      setVal('image_url', imageUrl)
+      toast.success('Gambar berhasil diunggah')
+    } catch (err: any) {
+      toast.error(err.message || 'Gagal mengunggah gambar')
+    } finally {
+      setUploadingImage(false)
+    }
+  }
+
   const submitModal = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!modal) return
@@ -224,7 +249,7 @@ export default function AdminCandidatesPage() {
         label: values.label.trim(),
         name: values.label.trim(),
         description: values.description || '',
-        image_url: values.image_url || '',
+        image_url: (values.image_url || '').trim(),
         order_number: Number(values.order_number) || 1,
         id_user: values.id_user ? String(values.id_user) : null,
       }
@@ -519,7 +544,7 @@ export default function AdminCandidatesPage() {
                           <div className="flex items-center gap-3">
                             {c.image_url ? (
                               <img
-                                src={c.image_url}
+                                src={resolveImageUrl(c.image_url)}
                                 alt={c.label || c.name}
                                 className="h-10 w-10 object-cover rounded-md border border-border shrink-0"
                                 onError={(ev: any) => { ev.target.style.display = 'none' }}
@@ -655,24 +680,44 @@ export default function AdminCandidatesPage() {
                   />
                 </Field>
 
-                <Field label="URL Gambar / Foto Opsi (Opsional)">
-                  <Input
-                    type="url"
-                    value={modal.values.image_url}
-                    onChange={(e) => setVal('image_url', e.target.value)}
-                    placeholder="https://contoh.com/foto-opsi.jpg"
-                  />
-                  {modal.values.image_url && (
-                    <div className="mt-2 rounded-lg border border-border p-2 bg-secondary/30 flex items-center gap-3">
-                      <img
-                        src={modal.values.image_url}
-                        alt="Preview"
-                        className="h-16 w-16 object-cover rounded border border-border"
-                        onError={(ev: any) => { ev.target.style.display = 'none' }}
+                <Field label="Gambar / Foto Opsi (Opsional)">
+                  <div className="space-y-3">
+                    {modal.values.image_url ? (
+                      <div className="flex items-center gap-3 rounded-lg border border-border bg-secondary/30 p-2.5">
+                        <img
+                          src={resolveImageUrl(modal.values.image_url)}
+                          alt="Preview Gambar Opsi"
+                          className="h-14 w-14 rounded-md border border-border bg-white object-cover shrink-0"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-medium text-navy truncate">{modal.values.image_url}</p>
+                          <p className="text-[11px] text-muted-foreground">PNG, JPG, atau WebP (maks. 2 MB)</p>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          disabled={uploadingImage || saving}
+                          onClick={() => setVal('image_url', '')}
+                          className="text-destructive hover:text-destructive hover:bg-destructive/10 shrink-0"
+                        >
+                          <Trash2 className="h-4 w-4 mr-1" /> Hapus Gambar
+                        </Button>
+                      </div>
+                    ) : (
+                      <p className="text-xs text-muted-foreground">Belum ada gambar. Unggah file PNG, JPG, atau WebP (maks. 2 MB).</p>
+                    )}
+                    <label className="inline-flex items-center gap-2">
+                      <Input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        onChange={handleImageUpload}
+                        disabled={uploadingImage || saving}
+                        className="cursor-pointer file:mr-3 file:rounded-md file:border-0 file:bg-navy/10 file:px-3 file:py-1 file:text-xs file:font-medium file:text-navy"
                       />
-                      <span className="text-xs text-muted-foreground">Pratinjau gambar opsi</span>
-                    </div>
-                  )}
+                      {uploadingImage && <Loader2 className="h-4 w-4 animate-spin text-navy shrink-0" />}
+                    </label>
+                  </div>
                 </Field>
 
                 <div className="pt-2 border-t border-border">
@@ -703,8 +748,8 @@ export default function AdminCandidatesPage() {
               </div>
 
               <DialogFooter className="gap-2 sm:gap-0">
-                <Button variant="outline" type="button" onClick={() => setModal(null)} disabled={saving}>Batal</Button>
-                <Button className="bg-navy hover:bg-navy-light text-white" type="submit" disabled={saving || !policy.ready}>
+                <Button variant="outline" type="button" onClick={() => setModal(null)} disabled={saving || uploadingImage}>Batal</Button>
+                <Button className="bg-navy hover:bg-navy-light text-white" type="submit" disabled={saving || uploadingImage || !policy.ready}>
                   {saving ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Menyimpan...</> : 'Simpan Pilihan'}
                 </Button>
               </DialogFooter>
