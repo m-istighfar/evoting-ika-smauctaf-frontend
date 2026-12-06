@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type ComponentType } from 'react'
+import { useEffect, useState, type ComponentType } from 'react'
 import { ChevronsUpDown, GraduationCap, KeyRound, LogOut } from 'lucide-react'
 import { Avatar as RawAvatar, AvatarFallback as RawAvatarFallback } from '@/components/ui/avatar'
 import {
@@ -39,6 +39,11 @@ function getInitials(name: string): string {
 
 export function NavUser({ user, onChangePassword, onLogout }: NavUserProps) {
   const [logoFailed, setLogoFailed] = useState(false)
+
+  useEffect(() => {
+    setLogoFailed(false)
+  }, [user.batchImageUrl])
+
   const initials = getInitials(user.name)
   const subtitle = user.batchLabel || 'Pemilih Terverifikasi'
   const showBatchLogo = Boolean(user.batchImageUrl && !logoFailed)
@@ -50,10 +55,19 @@ export function NavUser({ user, onChangePassword, onLogout }: NavUserProps) {
           variant="ghost"
           className="h-auto px-2.5 py-1.5 text-white hover:text-white hover:bg-white/10 data-[state=open]:bg-white/10 rounded-lg flex items-center gap-2.5"
         >
-          <Avatar className="h-8 w-8 rounded-lg border border-gold/40">
-            <AvatarFallback className="rounded-lg bg-gold/20 text-gold font-semibold text-xs">
-              {initials}
-            </AvatarFallback>
+          <Avatar className={`h-8 w-8 rounded-lg border border-gold/40 overflow-hidden ${showBatchLogo ? 'bg-white/95' : ''}`}>
+            {showBatchLogo ? (
+              <img
+                src={user.batchImageUrl}
+                alt={user.batchLabel || 'Logo Angkatan'}
+                className="h-full w-full object-contain p-0.5"
+                onError={() => setLogoFailed(true)}
+              />
+            ) : (
+              <AvatarFallback className="rounded-lg bg-gold/20 text-gold font-semibold text-xs">
+                {initials}
+              </AvatarFallback>
+            )}
           </Avatar>
           <div className="hidden sm:grid text-left text-sm leading-tight max-w-[180px]">
             <span className="truncate font-semibold text-white">{user.name}</span>
@@ -65,24 +79,24 @@ export function NavUser({ user, onChangePassword, onLogout }: NavUserProps) {
       <DropdownMenuContent className="w-64 rounded-xl" side="bottom" align="end" sideOffset={8}>
         <DropdownMenuLabel className="p-0 font-normal">
           <div className="flex items-center gap-2.5 px-2.5 py-2 text-left text-sm">
-            <Avatar className="h-9 w-9 rounded-lg border border-navy/15">
-              <AvatarFallback className="rounded-lg bg-navy text-gold font-semibold text-xs">
-                {initials}
-              </AvatarFallback>
+            <Avatar className={`h-9 w-9 rounded-lg border border-navy/15 overflow-hidden ${showBatchLogo ? 'bg-white' : ''}`}>
+              {showBatchLogo ? (
+                <img
+                  src={user.batchImageUrl}
+                  alt={user.batchLabel || 'Logo Angkatan'}
+                  className="h-full w-full object-contain p-0.5"
+                  onError={() => setLogoFailed(true)}
+                />
+              ) : (
+                <AvatarFallback className="rounded-lg bg-navy text-gold font-semibold text-xs">
+                  {initials}
+                </AvatarFallback>
+              )}
             </Avatar>
             <div className="grid flex-1 text-left text-sm leading-tight">
               <span className="truncate font-semibold text-navy">{user.name}</span>
               <span className="truncate text-xs text-muted-foreground flex items-center gap-1.5 mt-0.5">
-                {showBatchLogo ? (
-                  <img
-                    src={user.batchImageUrl}
-                    alt={user.batchLabel || 'Logo Angkatan'}
-                    className="h-4 w-4 rounded-sm object-contain shrink-0"
-                    onError={() => setLogoFailed(true)}
-                  />
-                ) : (
-                  user.batchLabel && <GraduationCap className="h-3 w-3 shrink-0 text-gold-dark" />
-                )}
+                {user.batchLabel && <GraduationCap className="h-3 w-3 shrink-0 text-gold-dark" />}
                 <span className="truncate">{subtitle}</span>
               </span>
             </div>
