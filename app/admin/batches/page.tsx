@@ -153,7 +153,7 @@ export default function AdminBatchesPage() {
   }
 
   const openEdit = (row: any) => {
-    if (!policy.batchEditable(row.id)) return
+    if (!policy.ready) return
     setModal({
       mode: 'edit',
       values: {
@@ -212,7 +212,7 @@ export default function AdminBatchesPage() {
         toast.success('Angkatan berhasil ditambahkan')
       } else {
         await apiFetch(`/admin/batch/${values.id}`, { method: 'PUT', body: payload })
-        toast.success('Angkatan berhasil diperbarui')
+        toast.success(policy.batchEditable(values.id) ? 'Angkatan berhasil diperbarui' : 'Logo angkatan berhasil diperbarui')
       }
       setModal(null)
       await loadData()
@@ -406,8 +406,8 @@ export default function AdminBatchesPage() {
                         <TableCell className="text-sm text-muted-foreground">{b.branch}</TableCell>
                         <TableCell>
                           <RowActions
-                            onEdit={policy.batchEditable(b.id) ? () => openEdit(b) : undefined}
-                            onDelete={() => setConfirmDel({ id: b.id, label: `${b.name} (No. ${b.number})` })}
+                            onEdit={policy.ready ? () => openEdit(b) : undefined}
+                            onDelete={policy.batchDeletable(b.id) ? () => setConfirmDel({ id: b.id, label: `${b.name} (No. ${b.number})` }) : undefined}
                           />
                         </TableCell>
                       </TableRow>
@@ -433,90 +433,105 @@ export default function AdminBatchesPage() {
       {/* MODAL TAMBAH / UBAH */}
       <Dialog open={!!modal} onOpenChange={(o) => !saving && !o && setModal(null)}>
         <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
-          {modal && (
-            <form onSubmit={submitModal} className="min-w-0 w-full">
-              <DialogHeader>
-                <DialogTitle className="font-serif text-xl text-navy">
-                  {modal.mode === 'create' ? 'Tambah Angkatan' : 'Ubah Angkatan'}
-                </DialogTitle>
-                <DialogDescription>Lengkapi data angkatan alumni di bawah ini.</DialogDescription>
-              </DialogHeader>
+          {modal && (() => {
+            const identityLocked = modal.mode === 'edit' && !policy.batchEditable(modal.values.id)
+            return (
+              <form onSubmit={submitModal} className="min-w-0 w-full">
+                <DialogHeader>
+                  <DialogTitle className="font-serif text-xl text-navy">
+                    {modal.mode === 'create' ? 'Tambah Angkatan' : identityLocked ? 'Ubah Logo Angkatan' : 'Ubah Angkatan'}
+                  </DialogTitle>
+                  <DialogDescription>
+                    {identityLocked
+                      ? 'Data identitas angkatan terkunci untuk menjaga integritas data pemilihan; Anda tetap dapat memperbarui logo angkatan.'
+                      : 'Lengkapi data angkatan alumni di bawah ini.'}
+                  </DialogDescription>
+                </DialogHeader>
 
-              <div className="space-y-4 py-4">
-                <Field label="Nama Angkatan">
-                  <Input
-                    value={modal.values.name}
-                    onChange={(e) => setVal('name', e.target.value)}
-                    required
-                    placeholder="Andromeda"
-                  />
-                </Field>
-                <Field label="Cabang / Kampus">
-                  <Input
-                    value={modal.values.branch}
-                    onChange={(e) => setVal('branch', e.target.value)}
-                    required
-                    placeholder="Deli Serdang"
-                  />
-                </Field>
-                <Field label="Nomor Angkatan">
-                  <Input
-                    type="number"
-                    value={modal.values.number}
-                    onChange={(e) => setVal('number', e.target.value)}
-                    required
-                    placeholder="11"
-                  />
-                </Field>
-                <Field label="Logo Angkatan (Opsional)">
-                  <div className="space-y-3">
-                    {modal.values.image_url ? (
-                      <div className="flex items-center gap-3 rounded-lg border border-border bg-secondary/30 p-2.5">
-                        <img
-                          src={resolveImageUrl(modal.values.image_url)}
-                          alt="Preview Logo Angkatan"
-                          className="h-14 w-14 rounded-md border border-border bg-white object-contain p-1 shrink-0"
-                        />
-                        <div className="flex-1 min-w-0">
-                          <p className="text-xs font-medium text-navy truncate">{modal.values.image_url}</p>
-                          <p className="text-[11px] text-muted-foreground">PNG, JPG, atau WebP (maks. 2 MB)</p>
+                <div className="space-y-4 py-4">
+                  {identityLocked && (
+                    <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                      {policy.batchReason(modal.values.id) || 'Identitas angkatan terkunci.'} Nama, cabang, dan nomor tidak dapat diubah, namun Anda tetap dapat memperbarui logo angkatan.
+                    </div>
+                  )}
+                  <Field label="Nama Angkatan">
+                    <Input
+                      value={modal.values.name}
+                      onChange={(e) => setVal('name', e.target.value)}
+                      required
+                      disabled={identityLocked}
+                      placeholder="Andromeda"
+                    />
+                  </Field>
+                  <Field label="Cabang / Kampus">
+                    <Input
+                      value={modal.values.branch}
+                      onChange={(e) => setVal('branch', e.target.value)}
+                      required
+                      disabled={identityLocked}
+                      placeholder="Deli Serdang"
+                    />
+                  </Field>
+                  <Field label="Nomor Angkatan">
+                    <Input
+                      type="number"
+                      value={modal.values.number}
+                      onChange={(e) => setVal('number', e.target.value)}
+                      required
+                      disabled={identityLocked}
+                      placeholder="11"
+                    />
+                  </Field>
+                  <Field label="Logo Angkatan (Opsional)">
+                    <div className="space-y-3">
+                      {modal.values.image_url ? (
+                        <div className="flex items-center gap-3 rounded-lg border border-border bg-secondary/30 p-2.5">
+                          <img
+                            src={resolveImageUrl(modal.values.image_url)}
+                            alt="Preview Logo Angkatan"
+                            className="h-14 w-14 rounded-md border border-border bg-white object-contain p-1 shrink-0"
+                          />
+                          <div className="flex-1 min-w-0">
+                            <p className="text-xs font-medium text-navy truncate">{modal.values.image_url}</p>
+                            <p className="text-[11px] text-muted-foreground">PNG, JPG, atau WebP (maks. 2 MB)</p>
+                          </div>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            disabled={uploadingLogo || saving}
+                            onClick={() => setVal('image_url', '')}
+                            className="text-destructive hover:text-destructive hover:bg-destructive/10 shrink-0"
+                          >
+                            <Trash2 className="h-4 w-4 mr-1" /> Hapus Logo
+                          </Button>
                         </div>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
+                      ) : (
+                        <p className="text-xs text-muted-foreground">Belum ada logo. Unggah file PNG, JPG, atau WebP (maks. 2 MB).</p>
+                      )}
+                      <label className="flex w-full items-center gap-2">
+                        <Input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          onChange={handleLogoUpload}
                           disabled={uploadingLogo || saving}
-                          onClick={() => setVal('image_url', '')}
-                          className="text-destructive hover:text-destructive hover:bg-destructive/10 shrink-0"
-                        >
-                          <Trash2 className="h-4 w-4 mr-1" /> Hapus Logo
-                        </Button>
-                      </div>
-                    ) : (
-                      <p className="text-xs text-muted-foreground">Belum ada logo. Unggah file PNG, JPG, atau WebP (maks. 2 MB).</p>
-                    )}
-                    <label className="flex w-full items-center gap-2">
-                      <Input
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp"
-                        onChange={handleLogoUpload}
-                        disabled={uploadingLogo || saving}
-                        className="cursor-pointer file:mr-3 file:rounded-md file:border-0 file:bg-navy/10 file:px-3 file:py-1 file:text-xs file:font-medium file:text-navy"
-                      />
-                      {uploadingLogo && <Loader2 className="h-4 w-4 animate-spin text-navy shrink-0" />}
-                    </label>
-                  </div>
-                </Field>
-              </div>
+                          className="cursor-pointer file:mr-3 file:rounded-md file:border-0 file:bg-navy/10 file:px-3 file:py-1 file:text-xs file:font-medium file:text-navy"
+                        />
+                        {uploadingLogo && <Loader2 className="h-4 w-4 animate-spin text-navy shrink-0" />}
+                      </label>
+                    </div>
+                  </Field>
+                </div>
 
-              <DialogFooter className="gap-2 sm:gap-0">
-                <Button variant="outline" type="button" onClick={() => setModal(null)} disabled={saving || uploadingLogo}>Batal</Button>
-                <Button className="bg-navy hover:bg-navy-light text-white" type="submit" disabled={saving || uploadingLogo || !policy.ready}>
-                  {saving ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Menyimpan...</> : 'Simpan Angkatan'}
-                </Button>
-              </DialogFooter>
-            </form>
-          )}
+                <DialogFooter className="gap-2 sm:gap-0">
+                  <Button variant="outline" type="button" onClick={() => setModal(null)} disabled={saving || uploadingLogo}>Batal</Button>
+                  <Button className="bg-navy hover:bg-navy-light text-white" type="submit" disabled={saving || uploadingLogo || !policy.ready}>
+                    {saving ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Menyimpan...</> : identityLocked ? 'Simpan Logo' : 'Simpan Angkatan'}
+                  </Button>
+                </DialogFooter>
+              </form>
+            )
+          })()}
         </DialogContent>
       </Dialog>
 

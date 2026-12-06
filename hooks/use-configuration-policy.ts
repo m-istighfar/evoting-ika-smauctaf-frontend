@@ -31,6 +31,7 @@ export function useConfigurationPolicy() {
     electionEditable: (id: string | number) => data?.elections?.[String(id)]?.editable === true,
     batchEditable: (id: string | number) => data?.batches?.[String(id)]?.editable === true,
     batchDeletable: (id: string | number) => data?.batches?.[String(id)]?.deletable === true,
+    batchReason: (id: string | number) => data?.batches?.[String(id)]?.reason || '',
     userDeletable: (id: string | number) => data?.users?.[String(id)]?.deletable === true,
     userIdentityEditable: (id: string | number) => data?.users?.[String(id)]?.identity_editable === true,
     userNameEditable: (id: string | number) => data?.users?.[String(id)]?.editable === true,
