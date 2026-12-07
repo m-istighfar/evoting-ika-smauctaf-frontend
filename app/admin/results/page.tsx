@@ -73,10 +73,16 @@ export default function AdminResultsPage() {
     loadFeedbacks(electionId)
   }, [electionId])
 
-  // Reset selected question to ALL or first question when election changes
+  // Default to the first question when multiple questions exist so batch_weighted percentages remain accurate
   useEffect(() => {
-    setSelectedQuestionId('ALL')
-  }, [electionId])
+    const targetEl = elections.find((e) => String(e.id) === electionId)
+    const qs = targetEl?.questions || []
+    if (qs.length > 1) {
+      setSelectedQuestionId(String(qs[0].id))
+    } else {
+      setSelectedQuestionId('ALL')
+    }
+  }, [electionId, elections])
 
   const loadFeedbacks = async (elId: string) => {
     setLoadingFeedbacks(true)
@@ -142,7 +148,7 @@ export default function AdminResultsPage() {
 
   // Filter ballots untuk sesi pemilihan terpilih
   const elBallots = useMemo(() => {
-    let list = ballots.filter((b) => !selEl || String(b.election_id) === String(selEl.id))
+    let list = selEl ? ballots.filter((b) => String(b.election_id) === String(selEl.id)) : []
     if (selectedQuestionId !== 'ALL') {
       list = list.filter((b) => String(b.question_id) === String(selectedQuestionId))
     }
@@ -225,6 +231,16 @@ export default function AdminResultsPage() {
     return scoreB - scoreA
   })
   const leader = ranked[0]
+  const topScore = leader
+    ? (isWeighted ? (batchWeightedPoints[leader.id] || 0) : (individualCounts[leader.id] || 0))
+    : 0
+  const tiedLeaders = leader
+    ? ranked.filter((c) => {
+        const score = isWeighted ? (batchWeightedPoints[c.id] || 0) : (individualCounts[c.id] || 0)
+        return Math.abs(score - topScore) < 1e-6
+      })
+    : []
+  const isTie = tiedLeaders.length > 1
 
   if (loading) {
     return (
@@ -255,7 +271,7 @@ export default function AdminResultsPage() {
                 <span className="font-semibold text-navy">{participatingBatchList.length}</span> angkatan yang berpartisipasi.
               </p>
             </div>
-            <div className="w-80">
+            <div className="w-full sm:w-80">
               <Select value={electionId} onValueChange={setElectionId}>
                 <SelectTrigger><SelectValue placeholder="Pilih agenda pemilihan" /></SelectTrigger>
                 <SelectContent>
@@ -275,7 +291,7 @@ export default function AdminResultsPage() {
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">
                 Metode Perhitungan Rekapitulasi:
               </span>
-              <div className="inline-flex rounded-lg border border-border p-1 bg-secondary/50">
+              <div className="flex flex-col sm:inline-flex sm:flex-row rounded-lg border border-border p-1 bg-secondary/50 w-full sm:w-auto">
                 <button
                   type="button"
                   onClick={() => setCalcMode('batch_weighted')}
@@ -331,18 +347,20 @@ export default function AdminResultsPage() {
                 </span>
               </div>
               <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => setSelectedQuestionId('ALL')}
-                  className={cn(
-                    'text-xs px-3 py-1.5 rounded-lg border font-medium transition-all',
-                    selectedQuestionId === 'ALL'
-                      ? 'bg-navy text-white border-navy shadow-sm'
-                      : 'bg-secondary/50 text-muted-foreground border-border hover:bg-secondary'
-                  )}
-                >
-                  Semua Opsi Suara
-                </button>
+                {electionQuestions.length <= 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedQuestionId('ALL')}
+                    className={cn(
+                      'text-xs px-3 py-1.5 rounded-lg border font-medium transition-all',
+                      selectedQuestionId === 'ALL'
+                        ? 'bg-navy text-white border-navy shadow-sm'
+                        : 'bg-secondary/50 text-muted-foreground border-border hover:bg-secondary'
+                    )}
+                  >
+                    Semua Opsi Suara
+                  </button>
+                )}
                 {electionQuestions.map((q, idx) => (
                   <button
                     key={q.id || idx}
@@ -374,10 +392,12 @@ export default function AdminResultsPage() {
             </div>
             <div>
               <div className="text-xs uppercase tracking-wider text-gold-dark font-semibold">
-                Pilihan dengan Suara Tertinggi ({isWeighted ? 'Proporsional Angkatan' : 'One-Man-One-Vote'})
+                {isTie ? 'Hasil Seri (Imbang)' : 'Pilihan dengan Suara Tertinggi'} ({isWeighted ? 'Proporsional Angkatan' : 'One-Man-One-Vote'})
               </div>
               <div className="font-serif text-xl font-bold text-navy">
-                {leader.label || leader.name || leader.user_name}
+                {isTie
+                  ? tiedLeaders.map((c) => c.label || c.name || c.user_name).join(', ')
+                  : (leader.label || leader.name || leader.user_name)}
               </div>
               <div className="text-sm text-muted-foreground">
                 {isWeighted ? (

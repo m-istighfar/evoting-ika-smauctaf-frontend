@@ -12,10 +12,9 @@ export function useConfigurationPolicy() {
   const generation = useRef(0)
   const refresh = useCallback(async () => {
     const current = ++generation.current
-    setData(null)
     try {
       const response = await apiFetch<{ data: Snapshot }>('/admin/configuration-policy')
-      if (current === generation.current) { setData(response.data); setFailed(false) }
+      if (current === generation.current) { setData(response?.data ?? null); setFailed(response?.data == null) }
     } catch { if (current === generation.current) { setData(null); setFailed(true) } }
   }, [])
   useEffect(() => {
@@ -26,8 +25,8 @@ export function useConfigurationPolicy() {
   }, [refresh])
   return {
     data, refresh,
-    ready: data !== null,
-    rosterOpen: data !== null && !data.roster_locked,
+    ready: data != null,
+    rosterOpen: data != null && !data.roster_locked,
     electionEditable: (id: string | number) => data?.elections?.[String(id)]?.editable === true,
     batchEditable: (id: string | number) => data?.batches?.[String(id)]?.editable === true,
     batchDeletable: (id: string | number) => data?.batches?.[String(id)]?.deletable === true,
@@ -35,6 +34,6 @@ export function useConfigurationPolicy() {
     userDeletable: (id: string | number) => data?.users?.[String(id)]?.deletable === true,
     userIdentityEditable: (id: string | number) => data?.users?.[String(id)]?.identity_editable === true,
     userNameEditable: (id: string | number) => data?.users?.[String(id)]?.editable === true,
-    notice: failed ? 'Kebijakan akses gagal dimuat. Muat ulang sebelum mengubah data.' : data === null ? 'Memuat kebijakan akses…' : data.roster_locked ? 'Daftar pemilih dan angkatan dibekukan selama ada pemilihan aktif. Konfigurasi pemilihan yang dibuka tetap terkunci.' : 'Konfigurasi hanya dapat diubah pada draft bersih. Data dengan riwayat suara tetap dilindungi.',
+    notice: failed ? 'Kebijakan akses gagal dimuat. Muat ulang sebelum mengubah data.' : data == null ? 'Memuat kebijakan akses…' : data.roster_locked ? 'Daftar pemilih dan angkatan dibekukan selama ada pemilihan aktif. Konfigurasi pemilihan yang dibuka tetap terkunci.' : 'Konfigurasi hanya dapat diubah pada draft bersih. Data dengan riwayat suara tetap dilindungi.',
   }
 }

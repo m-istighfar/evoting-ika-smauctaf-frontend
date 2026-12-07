@@ -4,7 +4,7 @@ import { Suspense, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { toast } from 'sonner'
-import { apiFetch, fmtDate } from '@/lib/api'
+import { apiFetch, clearToken, fmtDate } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -52,7 +52,12 @@ function ActivateContent() {
     })
       .then((res) => {
         if (cancelled) return
-        setPreview(res?.data || null)
+        if (!res?.data) {
+          setErrorMsg('Data aktivasi tidak ditemukan atau tautan sudah kedaluwarsa.')
+          setStatus('invalid')
+          return
+        }
+        setPreview(res.data)
         setStatus('ready')
       })
       .catch((err: any) => {
@@ -88,6 +93,7 @@ function ActivateContent() {
           confirm_password: confirmPassword,
         },
       })
+      clearToken()
       toast.success('Akun berhasil diaktivasi! Silakan masuk dengan kata sandi baru Anda.')
       setStatus('success')
     } catch (err: any) {

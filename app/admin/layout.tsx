@@ -52,7 +52,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     router.replace('/login')
   }
 
-  if (!session) {
+  const isOperatorForbidden =
+    session?.role === 'operator' &&
+    pathname !== '/admin/users' &&
+    pathname !== '/admin/email-logs'
+
+  if (!session || isOperatorForbidden) {
     return (
       <div className="min-h-dvh bg-secondary/40 flex items-center justify-center">
         <div className="h-8 w-8 rounded-full border-2 border-navy border-t-transparent animate-spin" />
@@ -107,28 +112,28 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
       {/* MAIN CONTENT AREA */}
       <div className="flex-1 min-w-0 flex flex-col min-h-dvh">
-        <header className="h-16 bg-card flex items-center justify-between px-6 sticky top-0 z-30 shrink-0">
-          <div className="flex items-center gap-3">
+        <header className="h-16 bg-card flex items-center justify-between gap-2 px-4 sm:px-6 sticky top-0 z-30 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               aria-label="Buka menu navigasi"
-              className="lg:hidden p-1 rounded-md hover:bg-secondary"
+              className="lg:hidden p-1 rounded-md hover:bg-secondary shrink-0"
               onClick={() => setSidebarOpen(true)}
             >
               <Menu className="h-6 w-6 text-navy" />
             </button>
-            <h1 className="font-serif text-xl text-navy">
+            <h1 className="font-serif text-lg sm:text-xl text-navy truncate">
               {session.role === 'operator'
                 ? (pathname === '/admin/email-logs' ? 'Log Pengiriman Email' : 'Manajemen Pemilih (Voter)')
                 : (currentNav?.label || 'Dashboard Admin')}
             </h1>
           </div>
-          <div className="flex items-center gap-3 text-sm">
-            <div className="flex items-center gap-2 text-navy font-medium">
-              <ShieldCheck className="h-4 w-4 text-gold-dark" />
-              <span>{session.name || (session.role === 'operator' ? 'Operator Voter' : 'Administrator')}</span>
+          <div className="flex items-center gap-2 sm:gap-3 text-sm min-w-0 shrink-0">
+            <div className="flex items-center gap-1.5 sm:gap-2 text-navy font-medium min-w-0 max-w-[120px] sm:max-w-[200px]">
+              <ShieldCheck className="h-4 w-4 text-gold-dark shrink-0" />
+              <span className="truncate">{session.name || (session.role === 'operator' ? 'Operator Voter' : 'Administrator')}</span>
             </div>
-            <span className={`text-[11px] px-2 py-0.5 rounded border font-medium ${
+            <span className={`text-[11px] px-2 py-0.5 rounded border font-medium shrink-0 ${
               session.role === 'operator'
                 ? 'bg-blue-100 text-blue-800 border-blue-200'
                 : 'bg-gold/15 text-gold-dark border-gold/30'

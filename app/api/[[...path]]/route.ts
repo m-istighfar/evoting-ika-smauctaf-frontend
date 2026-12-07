@@ -151,6 +151,10 @@ async function proxyRequest(request, baseUrlStr, segments, allowedPrefixes, miss
     )
   }
 
+  if (resp.status === 204 || resp.status === 304) {
+    return cors(new NextResponse(null, { status: resp.status }), request)
+  }
+
   const text = await resp.text()
   return cors(
     new NextResponse(text, {

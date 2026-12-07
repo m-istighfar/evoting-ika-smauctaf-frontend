@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { toast } from 'sonner'
@@ -57,6 +57,7 @@ export default function VotePage() {
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [successReceipt, setSuccessReceipt] = useState<any>(null)
+  const boothRequestRef = useRef(0)
 
   // Change password modal state
   const [pwdOpen, setPwdOpen] = useState(false)
@@ -97,6 +98,12 @@ export default function VotePage() {
       }
       setVotedElectionIds(votedMap)
     } catch (e: any) {
+      if (e?.status === 401) {
+        clearToken()
+        toast.error('Sesi berakhir, silakan masuk kembali')
+        router.replace('/login')
+        return
+      }
       toast.error(e.message || 'Gagal memuat data')
     } finally {
       setLoading(false)
@@ -146,6 +153,7 @@ export default function VotePage() {
       toast.info('Anda sudah melakukan voting pada pemilihan ini')
       return
     }
+    const reqId = ++boothRequestRef.current
     setSelectedElection(e)
     setLoadingQuestions(true)
     setActiveStep(0)
@@ -155,6 +163,7 @@ export default function VotePage() {
     try {
       // Fetch specific questions for this election
       const qRes = await apiFetch(`/elections/${e.id}/questions`).catch(() => null)
+      if (reqId !== boothRequestRef.current) return
       let qs: any[] = []
       if (Array.isArray(qRes?.data) && qRes.data.length > 0) {
         qs = qRes.data
@@ -172,6 +181,7 @@ export default function VotePage() {
       }
       setElectionQuestions(qs)
     } catch (err: any) {
+      if (reqId !== boothRequestRef.current) return
       console.error('Failed to load questions:', err)
       setElectionQuestions([{
         id: 'default',
@@ -181,7 +191,9 @@ export default function VotePage() {
         is_required: true,
       }])
     } finally {
-      setLoadingQuestions(false)
+      if (reqId === boothRequestRef.current) {
+        setLoadingQuestions(false)
+      }
     }
   }
 
@@ -216,6 +228,9 @@ export default function VotePage() {
   const currentQuestion = activeStep < numQuestions ? electionQuestions[activeStep] : null
   const isFeedbackStep = hasFeedbackStep && activeStep === feedbackStepIndex
   const isReviewStep = activeStep === reviewStepIndex
+  const answeredCount = electionQuestions.filter((q) => Boolean(answers[q.id])).length
+  const unansweredRequiredIndex = electionQuestions.findIndex((q) => q.is_required && !answers[q.id])
+  const canSubmitVote = answeredCount > 0 && unansweredRequiredIndex === -1
 
   // Validate if user can proceed from current question
   const canProceedFromQuestion = () => {
@@ -245,18 +260,30 @@ export default function VotePage() {
   }
 
   const castVote = async () => {
-    if (!selectedElection) return
+    if (!selectedElection || submitting) return
+    if (unansweredRequiredIndex !== -1) {
+      setConfirmOpen(false)
+      setActiveStep(unansweredRequiredIndex)
+      toast.error(`Pertanyaan #${unansweredRequiredIndex + 1} wajib diisi sebelum mengirim suara`)
+      return
+    }
+    // Build votes array per question
+    const voteItems = electionQuestions.map((q) => {
+      const candId = answers[q.id]
+      return {
+        question_id: q.id !== 'default' ? String(q.id) : '',
+        candidate_id: candId ? String(candId) : '',
+      }
+    }).filter((item) => item.candidate_id !== '')
+    if (voteItems.length === 0) {
+      setConfirmOpen(false)
+      setActiveStep(0)
+      toast.error('Harap pilih minimal satu opsi suara sebelum mengirim')
+      return
+    }
+
     setSubmitting(true)
     try {
-      // Build votes array per question
-      const voteItems = electionQuestions.map((q) => {
-        const candId = answers[q.id]
-        return {
-          question_id: q.id !== 'default' ? String(q.id) : '',
-          candidate_id: candId ? String(candId) : '',
-        }
-      }).filter((item) => item.candidate_id !== '')
-
       // Backward compatibility: If single vote without question_id
       const bodyPayload: any = {
         election_id: String(selectedElection.id),
@@ -293,9 +320,17 @@ export default function VotePage() {
     }
   }
 
-  const copyReceipt = (code: string) => {
-    navigator.clipboard?.writeText(code)
-    toast.success('Kode receipt disalin')
+  const copyReceipt = async (code: string) => {
+    try {
+      if (!navigator.clipboard?.writeText) {
+        toast.error('Clipboard tidak tersedia pada browser ini')
+        return
+      }
+      await navigator.clipboard.writeText(code)
+      toast.success('Kode receipt disalin')
+    } catch {
+      toast.error('Gagal menyalin kode receipt')
+    }
   }
 
   const generateCertificate = async (code: string) => {
@@ -518,7 +553,12 @@ export default function VotePage() {
             {/* BOOTH NAVIGATION HEADER */}
             <div className="flex flex-wrap items-center justify-between gap-2 mb-4 sm:mb-6">
               <button
-                onClick={() => { setSelectedElection(null); setElectionQuestions([]) }}
+                onClick={() => {
+                  boothRequestRef.current += 1
+                  setSelectedElection(null)
+                  setElectionQuestions([])
+                  setLoadingQuestions(false)
+                }}
                 className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-navy transition whitespace-nowrap shrink-0"
               >
                 <ArrowLeft className="h-4 w-4 shrink-0" />
@@ -840,7 +880,7 @@ export default function VotePage() {
                                 </button>
                               </div>
                               {feedbackText.trim() ? (
-                                <p className="text-sm text-navy italic bg-background p-3 rounded-lg border border-border">
+                                <p className="text-sm text-navy italic bg-background p-3 rounded-lg border border-border whitespace-pre-wrap break-words">
                                   "{feedbackText.trim()}"
                                 </p>
                               ) : (
@@ -875,6 +915,12 @@ export default function VotePage() {
                   <div className="hidden sm:block text-xs text-muted-foreground text-center">
                     {activeStep < numQuestions && currentQuestion?.is_required && !answers[currentQuestion.id] ? (
                       <span className="text-red-600 font-medium">* Wajib memilih 1 opsi untuk lanjut</span>
+                    ) : isReviewStep && !canSubmitVote ? (
+                      <span className="text-red-600 font-medium">
+                        {unansweredRequiredIndex !== -1
+                          ? `* Pertanyaan #${unansweredRequiredIndex + 1} wajib diisi`
+                          : '* Pilih minimal 1 opsi suara'}
+                      </span>
                     ) : (
                       <span>Langkah {activeStep + 1} dari {totalSteps}</span>
                     )}
@@ -891,6 +937,7 @@ export default function VotePage() {
                   ) : (
                     <Button
                       onClick={() => setConfirmOpen(true)}
+                      disabled={!canSubmitVote}
                       className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 sm:px-8 shadow flex-1 sm:flex-initial whitespace-nowrap"
                     >
                       <span className="sm:hidden">Kirim Suara</span>
@@ -918,7 +965,7 @@ export default function VotePage() {
           <div className="my-2 p-4 rounded-xl bg-navy/5 border border-navy/20 space-y-2">
             <div className="text-xs uppercase font-bold text-gold-dark tracking-wider">Ringkasan:</div>
             <div className="text-sm font-semibold text-navy">
-              {electionQuestions.length} Pertanyaan terjawab pada sesi {selectedElection?.name}
+              {answeredCount} dari {electionQuestions.length} pertanyaan terjawab pada sesi {selectedElection?.name}
             </div>
             {hasFeedbackStep && feedbackText.trim() && (
               <div className="text-xs text-muted-foreground flex items-center gap-1 mt-1">

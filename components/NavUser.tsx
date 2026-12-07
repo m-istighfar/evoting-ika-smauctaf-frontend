@@ -69,14 +69,14 @@ export function NavUser({ user, onChangePassword, onLogout }: NavUserProps) {
               </AvatarFallback>
             )}
           </Avatar>
-          <div className="hidden sm:grid text-left text-sm leading-tight max-w-[180px]">
+          <div className="hidden sm:grid text-left text-sm leading-tight max-w-[260px] lg:max-w-[300px]">
             <span className="truncate font-semibold text-white">{user.name}</span>
             <span className="truncate text-[11px] text-gold/90 font-medium">{subtitle}</span>
           </div>
           <ChevronsUpDown className="h-4 w-4 text-white/70 shrink-0" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-64 rounded-xl" side="bottom" align="end" sideOffset={8}>
+      <DropdownMenuContent className="w-72 rounded-xl" side="bottom" align="end" sideOffset={8}>
         <DropdownMenuLabel className="p-0 font-normal">
           <div className="flex items-center gap-2.5 px-2.5 py-2 text-left text-sm">
             <Avatar className={`h-9 w-9 rounded-lg border border-navy/15 overflow-hidden ${showBatchLogo ? 'bg-white' : ''}`}>

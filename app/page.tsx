@@ -23,6 +23,7 @@ export default function LandingPage() {
   const [candidates, setCandidates] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [selectedCandidateId, setSelectedCandidateId] = useState<string | null>(null)
+  const [candidateElectionId, setCandidateElectionId] = useState<string>('ALL')
   const [session, setSession] = useState<any>(null)
   const [menuOpen, setMenuOpen] = useState(false)
 
@@ -38,6 +39,10 @@ export default function LandingPage() {
         const caList = Array.isArray(ca?.data) ? ca.data : []
         setElections(elList)
         setCandidates(caList)
+        if (elList.length > 1) {
+          const preferredEl = elList.find((e: any) => electionStatus(e) === 'active') || elList[0]
+          if (preferredEl) setCandidateElectionId(String(preferredEl.id))
+        }
         if (caList.length > 0) {
           setSelectedCandidateId(String(caList[0].id))
         }
@@ -54,10 +59,22 @@ export default function LandingPage() {
 
   const activeElection = elections.find((e) => electionStatus(e) === 'active') || elections[0]
   const activeStatus = activeElection ? electionStatus(activeElection) : null
+  const visibleCandidates =
+    elections.length > 1 && candidateElectionId !== 'ALL'
+      ? candidates.filter((c) => {
+          const selectedEl = elections.find((e) => String(e.id) === candidateElectionId)
+          if (c.id_election !== undefined && c.id_election !== null && String(c.id_election) !== '') {
+            return String(c.id_election) === candidateElectionId
+          }
+          return selectedEl && (c.election_name || '').trim() === (selectedEl.name || '').trim()
+        })
+      : candidates
   const selectedCandidate =
-    candidates.find((c) => String(c.id) === selectedCandidateId) || candidates[0] || null
+    visibleCandidates.find((c) => String(c.id) === selectedCandidateId) || visibleCandidates[0] || null
 
-  const authHref = session ? (session.role === 'admin' ? '/admin' : '/vote') : '/login'
+  const authHref = session
+    ? (session.role === 'admin' ? '/admin' : session.role === 'operator' ? '/admin/users' : '/vote')
+    : '/login'
 
   return (
     <div className="min-h-dvh bg-background text-foreground">
@@ -108,6 +125,18 @@ export default function LandingPage() {
                 {session ? 'Dashboard' : 'Masuk untuk Memilih'}
               </Button>
             </Link>
+            {session && (
+              <Button
+                variant="outline"
+                className="w-full border-white/25 bg-transparent text-white hover:bg-white/10 hover:text-white"
+                onClick={() => {
+                  logout()
+                  setMenuOpen(false)
+                }}
+              >
+                Keluar
+              </Button>
+            )}
           </div>
         )}
       </header>
@@ -278,22 +307,55 @@ export default function LandingPage() {
           <div className="mb-10 max-w-2xl">
             <h2 className="font-serif text-3xl md:text-4xl text-navy mb-3">Kandidat &amp; Pilihan Suara</h2>
             <p className="text-muted-foreground text-base">
-              Pilih nama kandidat di sebelah kiri untuk membaca profil, visi, dan misi secara lengkap.
+              Pilih nama kandidat untuk membaca profil, visi, dan misi secara lengkap.
             </p>
           </div>
+
+          {!loading && elections.length > 1 && (
+            <div className="mb-6 flex flex-wrap items-center gap-2">
+              {elections.map((el) => {
+                const isActiveTab = candidateElectionId === String(el.id)
+                return (
+                  <button
+                    key={el.id}
+                    type="button"
+                    onClick={() => setCandidateElectionId(String(el.id))}
+                    className={`rounded-lg px-3.5 py-2 text-xs sm:text-sm font-medium transition-colors border ${
+                      isActiveTab
+                        ? 'bg-navy text-white border-navy'
+                        : 'bg-card text-navy border-border hover:bg-accent'
+                    }`}
+                  >
+                    {el.name}
+                  </button>
+                )
+              })}
+              <button
+                type="button"
+                onClick={() => setCandidateElectionId('ALL')}
+                className={`rounded-lg px-3.5 py-2 text-xs sm:text-sm font-medium transition-colors border ${
+                  candidateElectionId === 'ALL'
+                    ? 'bg-navy text-white border-navy'
+                    : 'bg-card text-navy border-border hover:bg-accent'
+                }`}
+              >
+                Semua ({candidates.length})
+              </button>
+            </div>
+          )}
 
           {loading ? (
             <div className="grid lg:grid-cols-12 gap-6">
               <Skeleton className="lg:col-span-5 h-72 rounded-xl" />
               <Skeleton className="lg:col-span-7 h-72 rounded-xl" />
             </div>
-          ) : candidates.length === 0 ? (
+          ) : visibleCandidates.length === 0 ? (
             <EmptyState icon={Users} text="Daftar opsi atau kandidat belum tersedia saat ini." />
           ) : (
             <div className="grid lg:grid-cols-12 gap-6 items-start">
               {/* Candidate Selector */}
-              <div className="lg:col-span-5 space-y-2.5" role="listbox" aria-label="Daftar kandidat">
-                {candidates.map((c, idx) => {
+              <div className="lg:col-span-5 min-w-0 space-y-2.5" role="listbox" aria-label="Daftar kandidat">
+                {visibleCandidates.map((c, idx) => {
                   const label = c.label || c.name || c.user_name || 'Pilihan'
                   const isSelected = selectedCandidate && String(selectedCandidate.id) === String(c.id)
                   const number = c.order_number || idx + 1
@@ -342,14 +404,14 @@ export default function LandingPage() {
 
               {/* Candidate Detail Panel */}
               {selectedCandidate && (
-                <div className="lg:col-span-7 rounded-2xl bg-card p-6 sm:p-8 space-y-6">
+                <div className="lg:col-span-7 min-w-0 rounded-2xl bg-card p-6 sm:p-8 space-y-6">
                   <div className="flex flex-wrap items-center justify-between gap-4">
-                    <div>
+                    <div className="min-w-0">
                       <div className="text-sm font-medium text-gold-dark mb-1">
-                        Nomor Urut {selectedCandidate.order_number || candidates.indexOf(selectedCandidate) + 1}
+                        Nomor Urut {selectedCandidate.order_number || visibleCandidates.indexOf(selectedCandidate) + 1}
                         {selectedCandidate.batch_name ? ` · Angkatan ${selectedCandidate.batch_name}` : ''}
                       </div>
-                      <h3 className="font-serif text-2xl sm:text-3xl text-navy">
+                      <h3 className="font-serif text-2xl sm:text-3xl text-navy break-words">
                         {selectedCandidate.label || selectedCandidate.name || selectedCandidate.user_name || 'Pilihan'}
                       </h3>
                       {selectedCandidate.election_name && (
